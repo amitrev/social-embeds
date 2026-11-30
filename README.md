@@ -105,14 +105,19 @@ export const SocialEmbed = createSocialEmbed([
 ]);
 ```
 
-| Platforms                                         | Gzipped |
-| ------------------------------------------------- | ------- |
-| `youtube`                                         | 6 KB    |
-| `youtube`, `x`                                    | 9 KB    |
-| `youtube`, `x`, `instagram`, `facebook`, `tiktok` | 12 KB   |
-| the same five and `genericIframe`                 | 14 KB   |
-| every platform (`<SocialEmbed>`)                  | 27 KB   |
+JavaScript added to a page in a Next.js 16 production build, gzipped:
 
+| Platforms                                         | Turbopack | webpack |
+| ------------------------------------------------- | --------- | ------- |
+| `youtube`                                         | 6 KB      | 7 KB    |
+| `youtube`, `x`                                    | 9 KB      | 10 KB   |
+| `youtube`, `x`, `instagram`, `facebook`, `tiktok` | 12 KB     | 13 KB   |
+| the same five and `genericIframe`                 | 14 KB     | 15 KB   |
+| every platform (`<SocialEmbed>`)                  | 27 KB     | 27 KB   |
+
+Before 0.9.4, Next.js kept every platform in a `createSocialEmbed` component as well: about 17 KB for `youtube` alone.
+
+- **A fixed list:** the list is set when the app is built, not per page, and a platform that is not in it is never recognised. If embed code comes from a CMS where editors can paste any platform, list every platform they use, add `genericIframe` and handle the rest with `fallback`, or use `<SocialEmbed>`.
 - **Names:** each platform is exported under its id, as in `embed.platform`: `x`, `instagram`, `threads`, `facebook`, `tiktok`, `youtube`, `telegram`, `snapchat`, `linkedin`, `reddit`, `pinterest`, `spotify`, `vimeo`, `twitch`, `dailymotion`, `bluesky`, `soundcloud`, `applemusic`, `applepodcasts`, `tumblr`, `kick`, `giphy`, `truthsocial`, `imgur`, `tenor`, `streamable`, `strava`, `flickr` and `rumble`. `genericIframe` adds [generic iframe embeds](#generic-iframe-embeds). The order of the list does not matter.
 - **The same component:** it takes the same props and renders exactly what `<SocialEmbed>` renders for the platforms it knows. Embed code of another platform goes to `fallback`, or to `onError` as `social-embeds: unrecognised embed code`; a URL of another platform is reported as `social-embeds: not a supported post URL: …`. A frame that a named platform serves never renders as a generic iframe, even when that platform is not in the list.
 - **A client module:** call `createSocialEmbed` once, at the top of a module with `'use client'`, and import the component from there. In the Next.js App Router a Server Component cannot call it, because it comes from a client module; it can render the component it returns.
@@ -121,7 +126,7 @@ export const SocialEmbed = createSocialEmbed([
 
 Each platform component takes a `url`, or an `embed` already parsed by [`social-embeds/parser`](#parser), plus the shared props and its own option props. Option props override options from the embed code.
 
-A platform component bundles only its own platform's parser: one component adds about 3 to 5 KB gzipped to an app (`FacebookEmbed` about 7 KB), against about 27 KB for `<SocialEmbed>`, which recognises every platform. A URL of another platform is reported as `social-embeds: not a {Platform} post URL: …`, and an `embed` of another platform as `social-embeds: expected a {Platform} embed, got {id}`.
+A platform component bundles only its own platform's parser: in a Next.js 16 production build, under Turbopack or webpack, one component adds about 3 to 5.5 KB gzipped to a page (`FacebookEmbed` about 7 KB), against about 27 KB for `<SocialEmbed>`, which recognises every platform. Before 0.9.4, under Turbopack each component added at least 15 KB. A URL of another platform is reported as `social-embeds: not a {Platform} post URL: …`, and an `embed` of another platform as `social-embeds: expected a {Platform} embed, got {id}`.
 
 ```tsx
 import {
@@ -700,6 +705,8 @@ export function Embed({ html }: { html: string }) {
 `social-embeds/parser` has no directive. Use it in Server Components, route handlers or when content is saved, and pass the `ParsedEmbed` to a platform component as `embed`.
 
 Client navigation needs nothing extra: each platform script loads once per page, and an embed that mounts after navigation renders without loading it again. With `lazy` (the default), a page with five embeds loads no platform script until the first embed comes near the viewport, and each embed then renders only when it comes near.
+
+In a Next.js 16 production build, with Turbopack (the default) or webpack, a platform component adds about 3 to 5.5 KB gzipped to a page (`FacebookEmbed` about 7 KB), a [`createSocialEmbed`](#only-the-platforms-you-use) component with five platforms about 12 to 13 KB, and `<SocialEmbed>` about 27 KB. Before 0.9.4, any one component added at least 15 KB under Turbopack. When a page's embed code comes from a CMS and can be any platform, `<SocialEmbed>` is the component that recognises all of them.
 
 ## Server-side fallback content
 
