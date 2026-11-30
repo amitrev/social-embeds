@@ -1,6 +1,14 @@
 import { cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  assert,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { dailymotionPlan } from '../../src/core/plans/dailymotion';
 import { youtubePlan } from '../../src/core/plans/youtube';
 import { lookupMessage } from '../../src/core/resolve';
@@ -863,7 +871,8 @@ describe('<social-embed>', () => {
   it('drops an output copied from another element and renders its own', () => {
     const element = create({ url: YOUTUBE, eager: '' }, '<p>wait</p>');
     document.body.append(element);
-    const copy = element.cloneNode(true) as SocialEmbedElement;
+    const copy = element.cloneNode(true);
+    assert(copy instanceof SocialEmbedElement);
     const stale = copy.querySelector('[slot="embed"]');
     expect(stale).not.toBeNull();
     document.body.append(copy);
