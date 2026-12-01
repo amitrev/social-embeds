@@ -9,6 +9,8 @@ import {
   installResizeObserver,
   lastObserver,
   lastResizeObserver,
+  onScreenObserver,
+  setVisibility,
 } from '../components/helpers';
 import flickrDialog from '../fixtures/flickr/embed-dialog.html?raw';
 import imgurAlbum from '../fixtures/imgur/embed-dialog-album.html?raw';
@@ -16,7 +18,7 @@ import stravaRoute from '../fixtures/strava/route-derived.html?raw';
 import truthText from '../fixtures/truthsocial/oembed-text.html?raw';
 import truthVideo from '../fixtures/truthsocial/embed-dialog-video.html?raw';
 import { srcWithSize, watchWidth } from '../../src/core/size-in-src';
-import { listenForHeight } from '../../src/core/message-height';
+import { listenForHeight, watchOnScreen } from '../../src/core/message-height';
 import { withParent } from '../../src/core/plans/twitch';
 
 const ORIGIN = 'https://t.me';
@@ -38,6 +40,7 @@ const sized: IframePlan = {
       return parsed.event === 'resize' ? parsed.height : undefined;
     },
     listen: listenForHeight,
+    onScreen: watchOnScreen,
   },
   startHeight: 300,
 };
@@ -290,6 +293,7 @@ describe('mountIframe', () => {
       const marker = document.createElement('span');
       mount(sized, false, [marker]);
       lastObserver().enter();
+      onScreenObserver().enter();
       vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
       expect(onError).toHaveBeenCalledWith(
         new Error('social-embeds: Telegram post did not report its height'),
@@ -297,12 +301,13 @@ describe('mountIframe', () => {
       expect(host.contains(marker)).toBe(false);
     });
 
-    it('starts the timer only after near, even when eager', () => {
+    it('starts the timer only on screen, even when eager', () => {
       vi.useFakeTimers();
       mount(sized, true);
       vi.advanceTimersByTime(FRAME_TIMEOUT_MS * 2);
       expect(onError).not.toHaveBeenCalled();
       lastObserver().enter();
+      onScreenObserver().enter();
       vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
       expect(onError).toHaveBeenCalledTimes(1);
     });
@@ -314,6 +319,66 @@ describe('mountIframe', () => {
       post(resize(400), iframe()?.contentWindow);
       vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
       expect(onError).not.toHaveBeenCalled();
+    });
+
+    it('waits until a frame created near the viewport is on screen', () => {
+      vi.useFakeTimers();
+      const { iframe } = mount(sized);
+      lastObserver().enter();
+      expect(iframe()).not.toBeNull();
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS * 4);
+      expect(onError).not.toHaveBeenCalled();
+
+      onScreenObserver().enter();
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
+      expect(onError).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts the count again when the frame leaves the screen before it has a height', () => {
+      vi.useFakeTimers();
+      mount(sized);
+      lastObserver().enter();
+      const observer = onScreenObserver();
+      observer.enter();
+      vi.advanceTimersByTime(10_000);
+      observer.leave();
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS * 4);
+      expect(onError).not.toHaveBeenCalled();
+
+      observer.enter();
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS - 1);
+      expect(onError).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(onError).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not count while the page is hidden', () => {
+      vi.useFakeTimers();
+      mount(sized);
+      lastObserver().enter();
+      onScreenObserver().enter();
+      try {
+        setVisibility('hidden');
+        vi.advanceTimersByTime(FRAME_TIMEOUT_MS * 4);
+        expect(onError).not.toHaveBeenCalled();
+      } finally {
+        setVisibility(undefined);
+      }
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
+      expect(onError).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports the timeout once, however often the frame comes back on screen', () => {
+      vi.useFakeTimers();
+      mount(sized);
+      lastObserver().enter();
+      const observer = onScreenObserver();
+      observer.enter();
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
+      observer.leave();
+      observer.enter();
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS * 4);
+      expect(onError).toHaveBeenCalledTimes(1);
     });
 
     it('keeps the reported height through a layout change', () => {
@@ -329,6 +394,7 @@ describe('mountIframe', () => {
       vi.useFakeTimers();
       const { cleanup, wrapper, iframe } = mount(sized, true);
       lastObserver().enter();
+      onScreenObserver().enter();
       const source = iframe()?.contentWindow;
       cleanup();
       post(resize(400), source);

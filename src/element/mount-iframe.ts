@@ -50,10 +50,12 @@ export function mountIframe(
   let iframe: HTMLIFrameElement | undefined;
   let reported = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopWatching = () => {};
   const cancels: (() => void)[] = [];
 
   const report = () => {
     layer.remove();
+    stopWatching();
     if (reported) return;
     reported = true;
     onLoad();
@@ -61,8 +63,10 @@ export function mountIframe(
 
   const failure = messageHeight ? 'did not report its height' : 'did not load';
   const startTimer = () => {
+    clearTimeout(timer);
     timer = setTimeout(() => {
       if (reported) return;
+      stopWatching();
       layer.remove();
       onError(new Error(`social-embeds: ${plan.title} ${failure}`));
     }, FRAME_TIMEOUT_MS);
@@ -125,12 +129,22 @@ export function mountIframe(
   cancels.push(
     whenNear(frame, false, () => {
       start();
-      startTimer();
+      if (!messageHeight) {
+        startTimer();
+        return;
+      }
+      // Chrome paints a cross-origin frame only on screen, and these post once painted (D120).
+      if (!reported)
+        stopWatching = messageHeight.onScreen(frame, (onScreen) => {
+          if (onScreen) startTimer();
+          else clearTimeout(timer);
+        });
     }),
   );
 
   const cleanup = () => {
     for (const cancel of cancels) cancel();
+    stopWatching();
     clearTimeout(timer);
     wrapper.remove();
   };

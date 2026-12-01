@@ -51,7 +51,7 @@ import flickrSlideshow from '../fixtures/flickr/embed-dialog-slideshow.html?raw'
 import flickrAlbum from '../fixtures/flickr/embed-dialog-album.html?raw';
 import { watchWidth } from '../../src/core/size-in-src';
 import { comparable } from './comparable';
-import { listenForHeight } from '../../src/core/message-height';
+import { listenForHeight, watchOnScreen } from '../../src/core/message-height';
 import { withParent } from '../../src/core/plans/twitch';
 
 function parser(platform: Platform) {
@@ -364,6 +364,7 @@ describe('blueskyPlan', () => {
         origin: 'https://embed.bsky.app',
         read: expect.any(Function) as unknown,
         listen: listenForHeight,
+        onScreen: watchOnScreen,
       },
       startHeight: 300,
       maxWidth: 600,
@@ -547,6 +548,7 @@ describe('tumblrPlan', () => {
       origin: 'https://embed.tumblr.com',
       read: expect.any(Function) as unknown,
       listen: listenForHeight,
+      onScreen: watchOnScreen,
     },
     startHeight: 400,
     maxWidth: 540,
@@ -771,6 +773,7 @@ describe('truthSocialPlan', () => {
       origin: 'https://truthsocial.com',
       read: expect.any(Function) as unknown,
       listen: listenForHeight,
+      onScreen: watchOnScreen,
     },
     startHeight: 150,
     maxWidth: 600,
@@ -852,6 +855,7 @@ describe('imgurPlan', () => {
       origin: 'https://imgur.com',
       read: expect.any(Function) as unknown,
       listen: listenForHeight,
+      onScreen: watchOnScreen,
     },
     startHeight: 500,
     maxWidth: 540,
@@ -948,6 +952,7 @@ describe('stravaPlan', () => {
         origin: 'https://strava-embeds.com',
         read: expect.any(Function) as unknown,
         listen: listenForHeight,
+        onScreen: watchOnScreen,
       },
       startHeight: 650,
       maxWidth: 554,

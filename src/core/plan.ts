@@ -12,6 +12,11 @@ export type MessageHeight = {
     frame: () => HTMLIFrameElement | null | undefined,
     onHeight: (height: number) => void,
   ) => () => void;
+  /** Calls `onChange` with whether the frame's box is on screen in a visible page; returns the cleanup. */
+  onScreen: (
+    element: Element,
+    onChange: (onScreen: boolean) => void,
+  ) => () => void;
 };
 
 export type IframePlan = {

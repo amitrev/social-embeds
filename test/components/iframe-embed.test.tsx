@@ -10,9 +10,12 @@ import {
   installResizeObserver,
   lastObserver,
   lastResizeObserver,
+  onScreenObserver,
+  setVisibility,
 } from './helpers';
+import { FRAME_TIMEOUT_MS } from '../../src/core/timing';
 import { srcWithSize, watchWidth } from '../../src/core/size-in-src';
-import { listenForHeight } from '../../src/core/message-height';
+import { listenForHeight, watchOnScreen } from '../../src/core/message-height';
 import { withParent } from '../../src/core/plans/twitch';
 const sizing = (src: string, size?: { width?: number; height?: number }) => ({
   watch: watchWidth,
@@ -29,6 +32,7 @@ const telegramHeight: MessageHeight = {
     return parsed.event === 'resize' ? parsed.height : undefined;
   },
   listen: listenForHeight,
+  onScreen: watchOnScreen,
 };
 
 function sizedFrame(props: Partial<Parameters<typeof IframeEmbed>[0]> = {}) {
@@ -145,7 +149,7 @@ describe('IframeEmbed sized by messages', () => {
   });
 
   // A frame posts its height only once painted, and an off-screen frame is not (docs/decisions.md D70).
-  it('with lazy off, starts the height timeout only when the frame comes near', () => {
+  it('with lazy off, starts the height timeout only when the frame is on screen', () => {
     vi.useFakeTimers();
     const onError = vi.fn();
     renderSized({ onError });
@@ -172,6 +176,87 @@ describe('IframeEmbed sized by messages', () => {
       vi.advanceTimersByTime(60_000);
     });
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('with lazy on, a frame created near the viewport waits until it is on screen', () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+    const { container } = render(sizedFrame({ onError, lazy: true }));
+    lastObserver().enter();
+    expect(container.querySelector('iframe')).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(onError).not.toHaveBeenCalled();
+
+    onScreenObserver().enter();
+    act(() => {
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts the count again when the frame leaves the screen before it has a height', () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+    renderSized({ onError });
+    const observer = onScreenObserver();
+    observer.enter();
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    observer.leave();
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(onError).not.toHaveBeenCalled();
+
+    observer.enter();
+    act(() => {
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS - 1);
+    });
+    expect(onError).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count while the page is hidden', () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+    renderSized({ onError });
+    onScreenObserver().enter();
+    try {
+      setVisibility('hidden');
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(onError).not.toHaveBeenCalled();
+    } finally {
+      setVisibility(undefined);
+    }
+    act(() => {
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the timeout once, however often the frame comes back on screen', () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+    renderSized({ onError });
+    const observer = onScreenObserver();
+    observer.enter();
+    act(() => {
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
+    });
+    observer.leave();
+    observer.enter();
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 });
 

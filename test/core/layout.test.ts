@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IframePlan } from '../../src/core/plan';
 import { frameStyle } from '../../src/core/layout';
 import { srcWithSize, watchWidth } from '../../src/core/size-in-src';
-import { listenForHeight } from '../../src/core/message-height';
+import { listenForHeight, watchOnScreen } from '../../src/core/message-height';
 
 const plan = (extra: Partial<IframePlan> = {}): IframePlan => ({
   kind: 'iframe',
@@ -17,6 +17,7 @@ const message = {
   origin: 'https://example.com',
   read: () => undefined,
   listen: listenForHeight,
+  onScreen: watchOnScreen,
 };
 
 describe('frameStyle', () => {

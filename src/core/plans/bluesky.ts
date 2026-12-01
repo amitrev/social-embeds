@@ -1,7 +1,7 @@
 import type { ParsedEmbed } from '../../parser';
 import { query } from '../params';
 import type { MessageHeight, Plan, PlanError } from '../plan';
-import { listenForHeight } from '../message-height';
+import { listenForHeight, watchOnScreen } from '../message-height';
 
 export type BlueskyOptions = {
   colorMode?: 'light' | 'dark' | 'system';
@@ -15,6 +15,7 @@ const BLUESKY_HEIGHT: MessageHeight = {
     return typeof height === 'number' ? height : undefined;
   },
   listen: listenForHeight,
+  onScreen: watchOnScreen,
 };
 
 /**
