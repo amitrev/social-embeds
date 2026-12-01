@@ -1485,6 +1485,29 @@ Checked in headless Chrome 158 against the playground: on `/tumblr` at 813 px th
 - **Not covered:** a page that stops painting while it reports `visible`, as the hidden pane does; nothing on the page can tell.
 - **Reddit's other timeouts:** in headless Chrome `embed.reddit.com` answered every frame with HTTP 403, so no height came. Headful Chrome got 200. The package cannot change that.
 
+## Platforms chosen at runtime (2026-12-01, after 0.10.0)
+
+### D121. No platform selection at runtime in Next.js
+
+The question from 2026-11-23: when embed code comes from a CMS and can be any platform, can a page load the code of only the platforms it holds, instead of the whole `<SocialEmbed>`? `createSocialEmbed` cannot, because its list is fixed when the app is built (D113), and loading each platform on demand inside `<SocialEmbed>` was dropped (D118).
+
+Measured in Next.js 16.4.6 production builds of 0.10.0, one app per setup. Each app had one route, `/[kind]`, prerendered for a page with no embed, an X post, a YouTube video and both, and a page that does not import the package. The table gives the JavaScript the page loaded in Chromium, gzipped, minus that page's:
+
+| Setup                                                                                                 | Turbopack, no embed | Turbopack, embeds | webpack, no embed | webpack, embeds |
+| ----------------------------------------------------------------------------------------------------- | ------------------- | ----------------- | ----------------- | --------------- |
+| `<SocialEmbed html>` in the page                                                                      | 26.5 KB             | 26.5 KB           | 0                 | 26.8 KB         |
+| `parseEmbed` in a Server Component, a switch over all 29 platform components and `GenericIframeEmbed` | 20.7 KB             | 20.7 KB           | 0                 | 21.1 KB         |
+| the same switch, each component from its own `'use client'` entry                                     | 23.2 KB             | 23.2 KB           | 0                 | 22.3 KB         |
+| the same switch over five platforms and `GenericIframeEmbed`                                          | 11.9 KB             | 11.9 KB           | not measured      | not measured    |
+| `<SocialEmbed>` through `next/dynamic` in a client module                                             | 1.8 KB              | 28.8 KB           | not measured      | not measured    |
+
+- **One chunk per route:** the X post, the YouTube video and both loaded the same bytes in every setup. Both bundlers put the client components that a route's Server Components import into one chunk. webpack loads it only when the page renders one of them; Turbopack loads it on every page of the route, also with no embed.
+- **Per-platform entries** (`social-embeds/x`, …) were merged back into one chunk and made it 1 to 2.5 KB bigger.
+- **Parsing on the server** keeps the embed-code parsers out of the browser, about 6 KB. The rest is the components with their plans, drivers and URL checks, which an `embed` parsed on the server still needs.
+- **`next/dynamic`** gives Turbopack a chunk that loads only when an embed renders: 1.8 KB on a page without one, 2.3 KB more on a page with one.
+
+No API chooses platforms at runtime, and the package has no per-platform entries. A `social-embeds/server` component would save the same 6 KB as a switch written in the app, but it could take no `onLoad` or `onError`, which cannot cross into the browser, and it would be a second API to keep. The README's Next.js section shows both recipes; the switch in it was built with Next.js 16.4.6, TypeScript included.
+
 ## Open VERIFY items
 
 | ID  | Item                                            | Milestone | Status                                          |
