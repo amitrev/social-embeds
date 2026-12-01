@@ -1,5 +1,15 @@
 # social-embeds
 
+## 0.10.0
+
+### Minor Changes
+
+- d6b2203: Instagram and Threads embeds now pass Lighthouse's and axe's `frame-title` audit: the iframe their script adds without a `title` gets `Instagram post` or `Threads post`, also when the script adds or replaces it later. A title the platform's script sets, such as X's `X Post`, is kept. New `iframeTitle` prop on every component sets or localises the iframe's title (`iframeTitle="Публикация в Instagram"`); `<SocialEmbed>` also takes a function of the platform id. `<social-embed>` takes it as the `iframe-title` attribute.
+
+### Patch Changes
+
+- 504dd49: Telegram, Reddit, Bluesky, Tumblr, Truth Social, Imgur and Strava embeds no longer report `did not report its height` for a frame that is not on screen. Browsers do not paint such a frame, and Bluesky's and Tumblr's post their height only once painted, so a frame pushed below the fold by a taller embed above it, or in a tab the reader switched away from, timed out. The 15 s now count only while the frame is on screen in a visible tab, and start again when it leaves. Each of these components grows by about 0.17 KB gzipped, other iframe components by 0.05 KB.
+
 ## 0.9.5
 
 ### Patch Changes
