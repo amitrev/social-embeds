@@ -1018,6 +1018,8 @@ Iframe embeds that do not report their height (all but Telegram, Reddit, Bluesky
 
 These frames now get the D81 timeout, started the same way: 15 s from when the frame comes within 200 px of the viewport, also with `lazy={false}`. Without a `load` by then, the placeholder goes and `onError` (the element's `error` event) reports `social-embeds: {title} did not load`. A `load` that arrives later still calls `onLoad`, as a late height does (D78). With `lazy` off, the near-viewport observer for the timeout is now created for every iframe embed. The constant is renamed `FRAME_TIMEOUT_MS`.
 
+Checked in Firefox 161 on 2026-12-01, on the demo running 0.9.4, with tracking protection on and TikTok, Snapchat and LinkedIn on its block list. On `/element` and on the TikTok, Snapchat, LinkedIn and Reddit pages, every blocked frame reported `did not load` (Reddit: `did not report its height`) 15 s after it came near, and its placeholder went. With Firefox's standard tracking protection every frame loaded and none timed out. Under tracking protection Firefox swaps X's `widgets.js` for its SmartBlock shim; X embeds then report `the X embed did not render` after three render attempts, about 49 s.
+
 ## Wave 5 research (Milestone 1, 2026-11-21)
 
 The VERIFY items of [wave-5-brief.md](./wave-5-brief.md). Frames were probed in Chrome on a static page on `localhost:4173` with a `message` listener, as in waves 2–4. Embed and Share dialog code was read from each platform's own page, logged out; cookie banners were declined. Platform scripts were read as served on 2026-11-21.
