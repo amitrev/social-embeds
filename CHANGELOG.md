@@ -1,5 +1,11 @@
 # social-embeds
 
+## 0.9.5
+
+### Patch Changes
+
+- 9112e11: The README gives each component's size in a Next.js 16 production build, under Turbopack and under webpack, and says that a `createSocialEmbed` list is fixed when the app is built. No code changes.
+
 ## 0.9.4
 
 ### Patch Changes
