@@ -1,5 +1,6 @@
 import { type FrameLayout, frameStyle } from '../core/layout';
 import type { IframePlan } from '../core/plan';
+import { titleOr } from '../core/frame-title';
 import { FRAME_TIMEOUT_MS } from '../core/timing';
 import {
   applyStyle,
@@ -24,6 +25,7 @@ export function mountIframe(
 ): Mounted {
   const { eager, placeholder, onLoad, onError } = options;
   const { messageHeight } = plan;
+  let title = titleOr(options.iframeTitle, plan.title);
   const wrapper = document.createElement('div');
   let height: number | undefined;
   const style = (layout: FrameLayout) => {
@@ -69,7 +71,7 @@ export function mountIframe(
   const create = (src: string) => {
     const element = document.createElement('iframe');
     element.src = plan.clientSrc ? plan.clientSrc(src) : src;
-    element.title = plan.title;
+    element.title = title;
     element.setAttribute('allow', plan.allow);
     if (plan.allowFullscreen !== false)
       element.setAttribute('allowfullscreen', '');
@@ -135,8 +137,10 @@ export function mountIframe(
   return {
     wrapper,
     cleanup,
-    update(layout, eager) {
+    update(layout, eager, iframeTitle) {
       style(layout);
+      title = titleOr(iframeTitle, plan.title);
+      if (iframe) iframe.title = title;
       if (eager) start();
     },
   };

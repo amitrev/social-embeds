@@ -58,20 +58,32 @@ type PlatformOption =
   | keyof FlickrOptions;
 
 export type SocialEmbedProps = SocialEmbedSource &
-  Omit<FrameProps, PlatformOption> & {
+  Omit<FrameProps, PlatformOption | 'iframeTitle'> & {
     /**
      * Called with the original string when `html` is neither a platform's embed code nor a
      * safe iframe. Without it, nothing is rendered and `onError` is called.
      */
     fallback?: (html: string) => ReactNode;
+    /**
+     * The iframe's `title`, or a function of the platform (`'iframe'` for a generic iframe) that
+     * returns it; `undefined` keeps the default. A title the platform's script sets is kept.
+     */
+    iframeTitle?:
+      string | ((platform: Platform | 'iframe') => string | undefined);
   };
 
 /** What `<SocialEmbed>` passes on to the platform it renders. */
 export type RouteProps = {
   shared: Omit<
     SocialEmbedProps,
-    'html' | 'url' | 'fallback' | 'height' | 'maxHeight' | 'onError'
-  >;
+    | 'html'
+    | 'url'
+    | 'fallback'
+    | 'height'
+    | 'maxHeight'
+    | 'onError'
+    | 'iframeTitle'
+  > & { iframeTitle?: string };
   frame: Pick<FrameProps, 'height' | 'maxHeight'>;
   onError: FrameProps['onError'];
 };
@@ -115,8 +127,25 @@ function tableOf(list: readonly EmbedPlatform[]): Table {
 }
 
 function useSocialEmbed(props: SocialEmbedProps, table: Table): ReactNode {
-  const { html, url, fallback, height, maxHeight, onError, ...shared } = props;
-  const route = { shared, frame: { height, maxHeight }, onError };
+  const {
+    html,
+    url,
+    fallback,
+    height,
+    maxHeight,
+    onError,
+    iframeTitle,
+    ...shared
+  } = props;
+  const route = (platform: Platform | 'iframe'): RouteProps => ({
+    shared: {
+      ...shared,
+      iframeTitle:
+        typeof iframeTitle === 'function' ? iframeTitle(platform) : iframeTitle,
+    },
+    frame: { height, maxHeight },
+    onError,
+  });
   const embed = useMemo(
     () =>
       html !== undefined
@@ -141,9 +170,12 @@ function useSocialEmbed(props: SocialEmbedProps, table: Table): ReactNode {
     onError,
   );
 
-  if (iframe && table.iframe) return table.iframe.render(iframe, route);
+  if (iframe && table.iframe)
+    return table.iframe.render(iframe, route('iframe'));
   if (!embed) return html !== undefined && fallback ? fallback(html) : null;
-  return table.renders.get(embed.platform)?.(embed, route) ?? null;
+  return (
+    table.renders.get(embed.platform)?.(embed, route(embed.platform)) ?? null
+  );
 }
 
 /**

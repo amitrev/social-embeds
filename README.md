@@ -346,6 +346,7 @@ A component checks an `embed` before using it: its `url` must be the exact URL `
 | `maxHeight`   | `number`                 |              | Fixed-size iframe embeds only: the embed is at most this tall, in pixels. It narrows to keep its aspect ratio, so a vertical video does not fill the column.                                                                                                                                                                                                          |
 | `placeholder` | `ReactNode`              | a skeleton   | Shown until the post has loaded. The default skeleton has a per-platform minimum height to limit layout shift.                                                                                                                                                                                                                                                        |
 | `lazy`        | `boolean`                | `true`       | Load the embed only when it comes within 200 px of the viewport.                                                                                                                                                                                                                                                                                                      |
+| `iframeTitle` | `string`                 | per platform | The embed's iframe `title`, which screen readers announce. See [Iframe titles](#iframe-titles).                                                                                                                                                                                                                                                                       |
 | `onLoad`      | `() => void`             |              | Called once the platform has rendered the post (iframe embeds: when the iframe has loaded; Telegram, Reddit, Bluesky, Tumblr, Truth Social, Imgur and Strava: when the frame first reports its height).                                                                                                                                                               |
 | `onError`     | `(error: Error) => void` |              | Called on invalid input, a script that fails to load, or a post that does not render. Components never throw.                                                                                                                                                                                                                                                         |
 | `...rest`     | `ComponentProps<'div'>`  |              | Passed to the wrapper `div` (`className`, `style`, `data-*`, …).                                                                                                                                                                                                                                                                                                      |
@@ -357,6 +358,32 @@ Instagram's and Threads' script scans only the document, so their embeds cannot 
 The scripts the package adds carry the nonce of the page's first `<script nonce>`, so a nonce-based Content Security Policy needs no `'strict-dynamic'` for them.
 
 When a script-based embed fails for good, its placeholder goes, as an iframe's does: a URL leaves a "View this post on {Platform}" link to the post, and embed code keeps its fallback content. A platform `<script>` tag already in the page whose platform never appears, such as one written through `innerHTML` or `dangerouslySetInnerHTML` (those never run), holds an embed back for at most 3 s after the page's `load` event; the package then adds its own tag.
+
+### Iframe titles
+
+Every embed's iframe gets a `title`, so screen readers can name it and Lighthouse's `frame-title` audit passes. The package's own iframes have always had one, such as `YouTube video player`. Instagram's and Threads' scripts add their iframe without a title, so the package gives it `Instagram post` or `Threads post`, also when the script adds or replaces the iframe later. X's and Facebook's scripts title their own iframes (`X Post`, `fb:post Facebook Social Plugin`); a title a script sets is never replaced. Any other iframe a platform script adds without a title gets `X post`, `Facebook post`, `Facebook video` or `Pinterest pin`.
+
+`iframeTitle` replaces the default, for example to localise it, but not a title the platform's script set:
+
+```tsx
+<InstagramEmbed url={url} iframeTitle="Публикация в Instagram" />
+```
+
+`<SocialEmbed>` and `createSocialEmbed` components also take a function of the platform id (`'iframe'` for a generic iframe). Return `undefined` to keep the default:
+
+```tsx
+import type { Platform } from 'social-embeds/parser';
+
+const TITLES: Partial<Record<Platform | 'iframe', string>> = {
+  instagram: 'Публикация в Instagram',
+  x: 'Публикация в X',
+  tiktok: 'Видео в TikTok',
+};
+
+<SocialEmbed html={code} iframeTitle={(platform) => TITLES[platform]} />;
+```
+
+A blank `iframeTitle` keeps the default. A generic iframe keeps the title from its embed code, or `Embedded content`, unless `iframeTitle` gives one. Error messages keep the default title.
 
 ## Platforms
 
@@ -629,21 +656,22 @@ Embed code goes in a `<template>`, which keeps the platform's own `<script>` fro
 </social-embed>
 ```
 
-| Attribute / property       | Meaning                                                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `html`                     | Embed code. Usually set as a property (below).                                                          |
-| `url`                      | A post URL.                                                                                             |
-| `width`                    | A number means pixels; otherwise any CSS length.                                                        |
-| `max-width` / `maxWidth`   | Pixels: `400` or `400px`.                                                                               |
-| `height`                   | Pixels: `400` or `400px`. Reaches only iframe-based platforms, as in React.                             |
-| `max-height` / `maxHeight` | Pixels: `400` or `400px`. Reaches only iframe-based platforms, as in React.                             |
-| `eager`                    | Load at once instead of when near the viewport (the inverse of React's `lazy`); `eager="false"` is off. |
+| Attribute / property           | Meaning                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `html`                         | Embed code. Usually set as a property (below).                                                          |
+| `url`                          | A post URL.                                                                                             |
+| `width`                        | A number means pixels; otherwise any CSS length.                                                        |
+| `max-width` / `maxWidth`       | Pixels: `400` or `400px`.                                                                               |
+| `height`                       | Pixels: `400` or `400px`. Reaches only iframe-based platforms, as in React.                             |
+| `max-height` / `maxHeight`     | Pixels: `400` or `400px`. Reaches only iframe-based platforms, as in React.                             |
+| `eager`                        | Load at once instead of when near the viewport (the inverse of React's `lazy`); `eager="false"` is off. |
+| `iframe-title` / `iframeTitle` | The iframe's `title`, as React's `iframeTitle` (a string only).                                         |
 
-Each property reflects its attribute, so framework property bindings such as Angular's `[url]` work. `url` and the size properties take a string, and `null` removes the attribute; `eager` takes a boolean.
+Each property reflects its attribute, so framework property bindings such as Angular's `[url]` work. `url`, `iframeTitle` and the size properties take a string, and `null` removes the attribute; `eager` takes a boolean.
 
 The `html` property takes embed code from script. From a framework, pass embed code this way: a `<template>` the framework renders keeps its children in `childNodes`, not in `content`, where the element reads them. Before the tag is defined, React 19, Vue and Svelte write `html` as an attribute, and server HTML can carry it that way too; the element reads that attribute. When several inputs are set, the `html` property wins over the `html` attribute, which wins over the `<template>`, which wins over `url`. Options come only from the embed code, as with `<SocialEmbed>`, and the element renders into the light DOM. The element has no `playerId`, so Dailymotion needs embed code that names a Player ID; a Dailymotion URL alone fires `error`.
 
-The element's own children other than `<template>` are never rendered and never moved, so a framework that renders children into it keeps owning them. Copies of them, taken each time the embed starts and without their `id`s, are the placeholder until it loads; without any, a neutral skeleton shows. Embed code written straight inside the element, without a `<template>` (as a CMS that strips `<template>` leaves it), is used as `html` when there is no other input. Changing `width`, `max-width`, `height` or `max-height` restyles the embed in place; only a new `url` or `html` starts it again. The embed renders into a `<div slot="embed">` in the light DOM, which a shadow root holding only that slot shows; the `embed` slot name is the element's own. If other code removes that `<div>`, for example a framework setting a text child or a DOM morph, the embed starts again. If the element connects while the document is still loading, it waits for `DOMContentLoaded` before reading its children.
+The element's own children other than `<template>` are never rendered and never moved, so a framework that renders children into it keeps owning them. Copies of them, taken each time the embed starts and without their `id`s, are the placeholder until it loads; without any, a neutral skeleton shows. Embed code written straight inside the element, without a `<template>` (as a CMS that strips `<template>` leaves it), is used as `html` when there is no other input. Changing `width`, `max-width`, `height`, `max-height` or `iframe-title` restyles or retitles the embed in place; only a new `url` or `html` starts it again. The embed renders into a `<div slot="embed">` in the light DOM, which a shadow root holding only that slot shows; the `embed` slot name is the element's own. If other code removes that `<div>`, for example a framework setting a text child or a DOM morph, the embed starts again. If the element connects while the document is still loading, it waits for `DOMContentLoaded` before reading its children.
 
 It dispatches `load` (an `Event`) when the platform has rendered, and `error` (an `ErrorEvent`) when it cannot. `error.error` is an `Error` with the same message as React's `onError`. Neither event bubbles, both fire in a microtask, and only while the element is connected.
 

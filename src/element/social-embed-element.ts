@@ -71,6 +71,7 @@ const UPGRADED = [
   'height',
   'maxHeight',
   'eager',
+  'iframeTitle',
 ] as const;
 
 export class SocialEmbedElement extends Base {
@@ -82,6 +83,7 @@ export class SocialEmbedElement extends Base {
     'height',
     'max-height',
     'eager',
+    'iframe-title',
   ];
 
   #html: string | null = null;
@@ -153,6 +155,14 @@ export class SocialEmbedElement extends Base {
 
   set maxHeight(value: string | null) {
     this.#reflect('max-height', value);
+  }
+
+  get iframeTitle(): string | null {
+    return this.getAttribute('iframe-title');
+  }
+
+  set iframeTitle(value: string | null) {
+    this.#reflect('iframe-title', value);
   }
 
   get eager(): boolean {
@@ -242,7 +252,7 @@ export class SocialEmbedElement extends Base {
     input.source ??= this.#code === undefined ? null : { html: this.#code };
     const key = JSON.stringify(input.source);
     if (key === this.#key && attached) {
-      this.#mounted?.update(input.layout, input.eager);
+      this.#mounted?.update(input.layout, input.eager, input.iframeTitle);
       return;
     }
     this.#reset();
@@ -258,7 +268,7 @@ export class SocialEmbedElement extends Base {
   }
 
   #render(input: Input): void {
-    const { source, layout, eager } = input;
+    const { source, layout, eager, iframeTitle } = input;
     if (!source) return;
     const token = this.#token;
     const dispatch = (event: Event) => {
@@ -280,6 +290,7 @@ export class SocialEmbedElement extends Base {
     const options: MountOptions = {
       ...layout,
       eager,
+      iframeTitle,
       placeholder: this.#code === undefined ? placeholder(this) : [],
       onLoad: () => {
         dispatch(new Event('load'));

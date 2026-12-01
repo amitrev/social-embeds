@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react';
 import { type Driver, FinalError } from '../core/drivers';
+import { titleFrames, titleOr } from '../core/frame-title';
 import type { ScriptPlan } from '../core/plan';
 import { postLinkText, postUrl } from '../core/post-link';
 import {
@@ -18,6 +19,7 @@ import { Skeleton } from './iframe-embed';
 import type { FrameProps, SharedProps } from './shared';
 
 type ScriptEmbedProps = SharedProps & {
+  iframeTitle: string;
   driver: Driver;
   /** Reaches `dangerouslySetInnerHTML`: built only from a verified embed and escaped values. */
   markup: string;
@@ -33,11 +35,12 @@ const LAYER: CSSProperties = { width: '100%' };
 /** A platform component's script embed: it sizes itself, so `height` and `maxHeight` are dropped. */
 export function scriptOf(plan: ScriptPlan, props: FrameProps): ReactNode {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { maxWidth, height, maxHeight, ...rest } = props;
+  const { maxWidth, height, maxHeight, iframeTitle, ...rest } = props;
   return (
     <ScriptEmbed
       key={plan.key}
       {...rest}
+      iframeTitle={titleOr(iframeTitle, plan.title)}
       maxWidth={maxWidth ?? plan.maxWidth}
       driver={plan.driver}
       markup={plan.markup}
@@ -60,6 +63,7 @@ export function ScriptEmbed({
   hasFallback,
   minHeight,
   label,
+  iframeTitle,
   width = '100%',
   maxWidth,
   placeholder,
@@ -78,6 +82,13 @@ export function ScriptEmbed({
   useEffect(() => {
     callbacks.current = { onLoad, onError };
   });
+
+  // Not tied to `near` or `done`: the script may add or replace its iframe at any time.
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    return titleFrames(element, iframeTitle);
+  }, [iframeTitle]);
 
   useEffect(() => {
     const element = container.current;

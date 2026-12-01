@@ -2,6 +2,7 @@ import type { FrameLayout } from '../core/layout';
 
 export type MountOptions = FrameLayout & {
   eager: boolean;
+  iframeTitle?: string;
   placeholder: readonly Node[];
   onLoad: () => void;
   onError: (error: Error) => void;
@@ -10,8 +11,8 @@ export type MountOptions = FrameLayout & {
 export type Mounted = {
   wrapper: HTMLElement;
   cleanup: () => void;
-  /** Restyles the wrapper in place; `eager` starts an embed that has not started. */
-  update: (layout: FrameLayout, eager: boolean) => void;
+  /** Restyles and retitles in place; `eager` starts an embed that has not started. */
+  update: (layout: FrameLayout, eager: boolean, iframeTitle?: string) => void;
 };
 
 const LENGTHS = /* @__PURE__ */ new Set([
