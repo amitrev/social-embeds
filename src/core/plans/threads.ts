@@ -31,6 +31,7 @@ export function threadsPlan(
     driver: threadsDriver,
     minHeight: MIN_HEIGHT,
     label: 'Threads',
+    title: 'Threads post',
     hasFallback: hasFallback(embed.fallbackHtml),
     maxWidth: 658,
   };

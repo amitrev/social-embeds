@@ -70,6 +70,8 @@ export type ScriptPlan = {
   driver: Driver;
   minHeight: number;
   label: string;
+  /** For the iframes the platform script adds without a title. */
+  title: string;
   hasFallback: boolean;
   maxWidth?: number;
 };

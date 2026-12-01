@@ -60,6 +60,7 @@ describe('xPlan', () => {
       driver: xDriver,
       minHeight: 250,
       label: 'X',
+      title: 'X post',
       hasFallback: false,
       maxWidth: 550,
     });
@@ -76,6 +77,7 @@ describe('xPlan', () => {
       driver: xDriver,
       minHeight: 250,
       label: 'X',
+      title: 'X post',
       hasFallback: true,
       maxWidth: 550,
     });
@@ -110,6 +112,7 @@ describe('instagramPlan', () => {
       driver: instagramDriver,
       minHeight: 680,
       label: 'Instagram',
+      title: 'Instagram post',
       hasFallback: false,
       maxWidth: 540,
     });
@@ -125,6 +128,7 @@ describe('instagramPlan', () => {
       driver: instagramDriver,
       minHeight: 680,
       label: 'Instagram',
+      title: 'Instagram post',
       hasFallback: true,
       maxWidth: 540,
     });
@@ -165,6 +169,7 @@ describe('threadsPlan', () => {
       driver: threadsDriver,
       minHeight: 240,
       label: 'Threads',
+      title: 'Threads post',
       hasFallback: false,
       maxWidth: 658,
     });
@@ -180,6 +185,7 @@ describe('threadsPlan', () => {
       driver: threadsDriver,
       minHeight: 240,
       label: 'Threads',
+      title: 'Threads post',
       hasFallback: true,
       maxWidth: 658,
     });
@@ -209,6 +215,7 @@ describe('pinterestPlan', () => {
       driver: pinterestDriver,
       minHeight: 270,
       label: 'Pinterest',
+      title: 'Pinterest pin',
       hasFallback: false,
       maxWidth: 236,
     });
@@ -227,6 +234,7 @@ describe('pinterestPlan', () => {
       driver: pinterestDriver,
       minHeight: 270,
       label: 'Pinterest',
+      title: 'Pinterest pin',
       hasFallback: false,
       maxWidth: 600,
     });
@@ -254,6 +262,7 @@ describe('facebookPlan', () => {
       driver: facebookDriver('bg_BG'),
       minHeight: 300,
       label: 'Facebook',
+      title: 'Facebook post',
       hasFallback: false,
       maxWidth: 750,
     });
@@ -287,6 +296,7 @@ describe('facebookPlan', () => {
       driver: facebookDriver('en_US'),
       minHeight: 200,
       label: 'Facebook',
+      title: 'Facebook video',
       hasFallback: true,
       maxWidth: undefined,
     });

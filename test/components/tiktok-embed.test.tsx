@@ -1,9 +1,10 @@
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TikTokEmbed } from '../../src';
+import { FRAME_TIMEOUT_MS } from '../../src/core/timing';
 import { parseEmbed, type ParsedEmbed } from '../../src/parser';
 import player from '../fixtures/tiktok/oembed-player.html?raw';
-import { installObserver } from './helpers';
+import { installObserver, lastObserver } from './helpers';
 
 const URL = 'https://www.tiktok.com/@tiktok/video/7704834703446117662';
 
@@ -19,6 +20,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -33,6 +35,34 @@ describe('TikTokEmbed', () => {
       'https://www.tiktok.com/player/v1/7704834703446117662',
     );
     expect(iframe?.getAttribute('title')).toBe('TikTok video player');
+  });
+
+  it('takes iframeTitle as the player title, and keeps its own in errors', () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+    const { container } = render(
+      <TikTokEmbed url={URL} iframeTitle="Видео в TikTok" onError={onError} />,
+    );
+    lastObserver().enter();
+    expect(container.querySelector('iframe')?.getAttribute('title')).toBe(
+      'Видео в TikTok',
+    );
+    expect(container.firstElementChild?.getAttributeNames()).toEqual(['style']);
+    act(() => {
+      vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
+    });
+    expect(onError).toHaveBeenCalledWith(
+      new Error('social-embeds: TikTok video player did not load'),
+    );
+  });
+
+  it('keeps the player title for a blank iframeTitle', () => {
+    const { container } = render(
+      <TikTokEmbed url={URL} iframeTitle="" lazy={false} />,
+    );
+    expect(container.querySelector('iframe')?.getAttribute('title')).toBe(
+      'TikTok video player',
+    );
   });
 
   it('takes the narrower of maxWidth and the width maxHeight allows', () => {

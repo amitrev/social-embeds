@@ -16,6 +16,8 @@ export type SharedProps = Omit<
   placeholder?: ReactNode;
   /** Load the embed only when it comes near the viewport. Default `true`. */
   lazy?: boolean;
+  /** The iframe's `title`. Default: per platform. A title the platform's script sets is kept. */
+  iframeTitle?: string;
   /** Fires once the platform has rendered the post. */
   onLoad?: () => void;
   /** Fires on invalid input, script load failure or init timeout. */

@@ -748,3 +748,204 @@ describe('invalid input', () => {
     expect(onError).toHaveBeenCalledOnce();
   });
 });
+
+describe('the iframe a platform script adds', () => {
+  const post = 'https://www.instagram.com/p/DgZh-5dCHdF/';
+
+  // embed.js replaces the blockquote with an iframe that has no title.
+  function fakeInstagram(title?: string) {
+    const process = vi.fn(() => {
+      for (const blockquote of document.querySelectorAll(
+        'blockquote.instagram-media',
+      )) {
+        const iframe = document.createElement('iframe');
+        iframe.className = 'instagram-media instagram-media-rendered';
+        if (title !== undefined) iframe.setAttribute('title', title);
+        blockquote.replaceWith(iframe);
+      }
+    });
+    page.instgrm = { Embeds: { process } };
+  }
+
+  function untitled(): HTMLIFrameElement {
+    return document.createElement('iframe');
+  }
+
+  const titleOf = (container: HTMLElement, index = 0) =>
+    container.querySelectorAll('iframe')[index]?.getAttribute('title');
+
+  it('gets a title naming the platform when the script gives it none', async () => {
+    fakeInstagram();
+    const { container } = render(<InstagramEmbed url={post} />);
+    await enter();
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe('Instagram post');
+    });
+  });
+
+  it('gets that title with lazy off', async () => {
+    fakeInstagram();
+    const { container } = render(<InstagramEmbed url={post} lazy={false} />);
+    await flush();
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe('Instagram post');
+    });
+  });
+
+  it('counts a blank title as none', async () => {
+    fakeInstagram(' ');
+    const { container } = render(<InstagramEmbed url={post} />);
+    await enter();
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe('Instagram post');
+    });
+  });
+
+  it('keeps a title the script gave it', async () => {
+    const twttr = fakeTwttr();
+    twttr.widgets.load.mockImplementation((element: Element) => {
+      const iframe = untitled();
+      iframe.setAttribute('title', 'X Post');
+      element.append(iframe);
+    });
+    const { container } = render(<XEmbed url="https://x.com/jack/status/20" />);
+    await enter();
+    await flush();
+    expect(titleOf(container)).toBe('X Post');
+  });
+
+  it('takes iframeTitle instead of the platform title', async () => {
+    fakeInstagram();
+    const { container } = render(
+      <InstagramEmbed url={post} iframeTitle="Публикация в Instagram" />,
+    );
+    await enter();
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe('Публикация в Instagram');
+    });
+    expect(container.firstElementChild?.getAttributeNames()).toEqual(['style']);
+  });
+
+  it('keeps the platform title for a blank iframeTitle', async () => {
+    fakeInstagram();
+    const { container } = render(<InstagramEmbed url={post} iframeTitle=" " />);
+    await enter();
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe('Instagram post');
+    });
+  });
+
+  it('titles an iframe the script replaces after the post has rendered', async () => {
+    fakeInstagram();
+    const onLoad = vi.fn();
+    const { container } = render(<InstagramEmbed url={post} onLoad={onLoad} />);
+    await enter();
+    await vi.waitFor(() => {
+      expect(onLoad).toHaveBeenCalled();
+    });
+    act(() => {
+      container.querySelector('iframe')?.replaceWith(untitled());
+    });
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe('Instagram post');
+    });
+  });
+
+  it('titles an iframe the script replaces after React hides and shows the embed', async () => {
+    fakeInstagram();
+    const view = (mode: 'hidden' | 'visible') => (
+      <Activity mode={mode}>
+        <InstagramEmbed url={post} />
+      </Activity>
+    );
+    const { container, rerender } = render(view('visible'));
+    await enter();
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe('Instagram post');
+    });
+    rerender(view('hidden'));
+    rerender(view('visible'));
+    await flush();
+    act(() => {
+      container.querySelector('iframe')?.replaceWith(untitled());
+    });
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe('Instagram post');
+    });
+  });
+
+  it('replaces only its own title when iframeTitle changes', async () => {
+    fakeInstagram();
+    const { container, rerender } = render(
+      <InstagramEmbed url={post} iframeTitle="Old" />,
+    );
+    await enter();
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe('Old');
+    });
+    const own = untitled();
+    own.setAttribute('title', 'From the script');
+    act(() => {
+      container.querySelector('iframe')?.after(own);
+    });
+    rerender(<InstagramEmbed url={post} iframeTitle="New" />);
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe('New');
+    });
+    expect(titleOf(container, 1)).toBe('From the script');
+  });
+
+  it('stops titling iframes on unmount', async () => {
+    const { container, unmount } = render(<InstagramEmbed url={post} />);
+    const box = platformBox(container);
+    unmount();
+    const iframe = untitled();
+    box?.append(iframe);
+    await flush();
+    expect(iframe.hasAttribute('title')).toBe(false);
+  });
+
+  it.each([
+    ['X', 'X post', <XEmbed key="x" url="https://x.com/jack/status/20" />],
+    [
+      'Threads',
+      'Threads post',
+      <ThreadsEmbed
+        key="threads"
+        url="https://www.threads.com/@instagram/post/Df5MmLBm0O7"
+      />,
+    ],
+    [
+      'a Facebook post',
+      'Facebook post',
+      <FacebookEmbed
+        key="post"
+        url="https://www.facebook.com/facebook/posts/1710463914458955"
+      />,
+    ],
+    [
+      'a Facebook video',
+      'Facebook video',
+      <FacebookEmbed
+        key="video"
+        url="https://www.facebook.com/facebook/videos/10153231379946729/"
+      />,
+    ],
+    [
+      'Pinterest',
+      'Pinterest pin',
+      <PinterestEmbed
+        key="pin"
+        url="https://www.pinterest.com/pin/424605071145752542/"
+      />,
+    ],
+  ])('is titled for %s', async (_, title, view) => {
+    const { container } = render(view);
+    act(() => {
+      platformBox(container)?.append(untitled());
+    });
+    await vi.waitFor(() => {
+      expect(titleOf(container)).toBe(title);
+    });
+  });
+});

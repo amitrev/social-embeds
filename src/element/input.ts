@@ -6,6 +6,7 @@ export type Input = {
   source: Source | null;
   layout: FrameLayout;
   eager: boolean;
+  iframeTitle: string | undefined;
 };
 
 function number(value: string | null): number | undefined {
@@ -47,5 +48,6 @@ export function readInput(element: Element, html: string | null): Input {
       maxHeight: pixels(element.getAttribute('max-height')),
     },
     eager: isEager(element),
+    iframeTitle: element.getAttribute('iframe-title') ?? undefined,
   };
 }

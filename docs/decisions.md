@@ -1451,9 +1451,21 @@ One page per app, Next.js 16.4, page JavaScript added to a page without an embed
 - **What it costs:** nothing in esbuild's bundles from `dist`, which already dropped these; `social-embeds/element` grows by 0.1 KB.
 - **Not done:** lazy-loading each platform's rendering in `<SocialEmbed>` was built and measured in the same apps, then dropped: Turbopack merged the 30 dynamic imports into one 17 KB chunk that every page importing the package loaded up front, so a `<SocialEmbed>` page grew by 5 KB and a `YouTubeEmbed` page by 15 KB, while webpack saved 7 KB.
 
+## Iframe titles (2026-12-01, after 0.9.5)
+
+### D119. A title for the iframe a platform script adds
+
+Lighthouse's and axe's `frame-title` audit failed on a woman.bg page with an Instagram post: `embed.js` creates `iframe.instagram-media` with no `title`, so screen readers announce an unnamed frame.
+
+- **What the scripts do:** measured in Chromium on the playground's `/eager` and `/many` pages with 0.9.5. Instagram's and Threads' `embed.js` add iframes without a `title`. X's `widgets.js` titles the post `X Post`, and its hidden settings and analytics frames too. Facebook's SDK titles its frames `fb:post Facebook Social Plugin` and `fb:video Facebook Social Plugin`. Pinterest draws the pin into the page, with no iframe. Every iframe the package creates already had a title.
+- **Fix:** `titleFrames` gives each iframe under a script embed's container that has no title, or only whitespace, the plan's `title` (`Instagram post`, `Threads post`, `X post`, `Facebook post`, `Facebook video`, `Pinterest pin`). A `MutationObserver` on the container keeps doing so for iframes added or replaced later, from mount to unmount, apart from the driver's render watch: it does not wait for the embed to come near, and it keeps running after `onLoad` and across `<Activity>`. A title the script or the host set is never replaced; a title the package set is replaced when `iframeTitle` changes.
+- **Override:** `iframeTitle` sets the title on every embed, and a blank one keeps the default, since an empty `title` fails the audit too: on the package's own iframe, where the plan's title stays in error messages, and on a script's iframe that has none. `<SocialEmbed>` also takes a function of the platform id, `'iframe'` for a generic iframe, so one prop can localise every platform. The element's `iframe-title` attribute does the same and retitles in place.
+- **Checked:** axe-core 4.14 `frame-title` on `/eager` (5 script embeds, `lazy` off) and on `/many` after scrolling (38 visible iframes, Instagram, X and TikTok among them): no violations.
+- **What it costs:** `social-embeds/element` grows by about 0.24 KB gzipped.
+
 ## Height timeout on screen (2026-12-01, after 0.9.5)
 
-### D119. A frame sized by messages counts its timeout only on screen
+### D120. A frame sized by messages counts its timeout only on screen
 
 Bluesky and Tumblr reported `did not report its height` on every run in the desktop app's browser pane.
 

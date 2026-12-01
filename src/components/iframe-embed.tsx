@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { titleOr } from '../core/frame-title';
 import { FRAME_TIMEOUT_MS } from '../core/timing';
 import { frameStyle } from '../core/layout';
 import type { IframePlan, MessageHeight, SizeInSrc } from '../core/plan';
@@ -105,6 +106,7 @@ function Frame({
   clientSrc,
   borderRadius,
   sizeInSrc,
+  iframeTitle,
   width,
   maxWidth,
   height,
@@ -122,7 +124,7 @@ function Frame({
   const [loaded, setLoaded] = useState(false);
   // With lazy off the load timeout still waits for the frame to be near (docs/decisions.md D81, D91).
   const inView = useNearViewport(frame, !lazy && !messageHeight);
-  // Chrome paints a cross-origin frame only on screen, and these post once painted (D119).
+  // Chrome paints a cross-origin frame only on screen, and these post once painted (D120).
   const onScreen = useOnScreen(
     frame,
     near && !loaded ? messageHeight?.onScreen : undefined,
@@ -216,7 +218,7 @@ function Frame({
             key={sizeInSrc ? frameSrc : undefined}
             ref={iframe}
             src={clientSrc ? clientSrc(frameSrc) : frameSrc}
-            title={title}
+            title={titleOr(iframeTitle, title)}
             allow={allow}
             allowFullScreen={allowFullscreen}
             referrerPolicy={referrerPolicy}

@@ -529,6 +529,57 @@ describe('<social-embed>', () => {
     expect(load).toHaveBeenCalledOnce();
   });
 
+  it('gives the iframe its iframe-title, and retitles it in place', async () => {
+    const element = create({
+      url: YOUTUBE,
+      eager: '',
+      'iframe-title': 'Видео в YouTube',
+    });
+    document.body.append(element);
+    const iframe = element.querySelector('iframe');
+    expect(iframe?.getAttribute('title')).toBe('Видео в YouTube');
+    element.iframeTitle = 'Видео';
+    expect(element.getAttribute('iframe-title')).toBe('Видео');
+    expect(element.iframeTitle).toBe('Видео');
+    await flush();
+    expect(element.querySelector('iframe')).toBe(iframe);
+    expect(iframe?.getAttribute('title')).toBe('Видео');
+    element.iframeTitle = null;
+    await flush();
+    expect(element.hasAttribute('iframe-title')).toBe(false);
+    expect(iframe?.getAttribute('title')).toBe('YouTube video player');
+  });
+
+  it('keeps the default title for a blank iframe-title', async () => {
+    const element = create({ url: YOUTUBE, eager: '', 'iframe-title': '' });
+    document.body.append(element);
+    const iframe = element.querySelector('iframe');
+    expect(iframe?.getAttribute('title')).toBe('YouTube video player');
+    element.setAttribute('iframe-title', ' ');
+    await flush();
+    expect(iframe?.getAttribute('title')).toBe('YouTube video player');
+  });
+
+  it('titles the iframe a platform script adds, and retitles it in place', async () => {
+    const load = vi.fn((container: Element) => {
+      container.append(document.createElement('iframe'));
+    });
+    page.twttr = {
+      widgets: { load },
+      events: { bind: () => {}, unbind: () => {} },
+    };
+    const element = create({ url: 'https://x.com/jack/status/20', eager: '' });
+    document.body.append(element);
+    await flush();
+    const iframe = element.querySelector('iframe');
+    expect(iframe?.getAttribute('title')).toBe('X post');
+    element.setAttribute('iframe-title', 'Публикация в X');
+    await flush();
+    expect(element.querySelector('iframe')).toBe(iframe);
+    expect(iframe?.getAttribute('title')).toBe('Публикация в X');
+    expect(load).toHaveBeenCalledOnce();
+  });
+
   it('starts when eager turns on before the embed started', () => {
     const element = create({ url: YOUTUBE });
     document.body.append(element);
