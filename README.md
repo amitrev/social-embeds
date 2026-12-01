@@ -117,7 +117,7 @@ JavaScript added to a page in a Next.js 16 production build, gzipped:
 
 Before 0.9.4, Next.js kept every platform in a `createSocialEmbed` component as well: about 17 KB for `youtube` alone.
 
-- **A fixed list:** the list is set when the app is built, not per page, and a platform that is not in it is never recognised. If embed code comes from a CMS where editors can paste any platform, list every platform they use, add `genericIframe` and handle the rest with `fallback`, or use `<SocialEmbed>`.
+- **A fixed list:** the list is set when the app is built, not per page, and a platform that is not in it is never recognised. If embed code comes from a CMS where editors can paste any platform, list every platform they use, add `genericIframe` and handle the rest with `fallback`, or use `<SocialEmbed>`. No list is chosen per page at runtime; in Next.js, see [Embed code from a CMS](#embed-code-from-a-cms) for two ways to load less.
 - **Names:** each platform is exported under its id, as in `embed.platform`: `x`, `instagram`, `threads`, `facebook`, `tiktok`, `youtube`, `telegram`, `snapchat`, `linkedin`, `reddit`, `pinterest`, `spotify`, `vimeo`, `twitch`, `dailymotion`, `bluesky`, `soundcloud`, `applemusic`, `applepodcasts`, `tumblr`, `kick`, `giphy`, `truthsocial`, `imgur`, `tenor`, `streamable`, `strava`, `flickr` and `rumble`. `genericIframe` adds [generic iframe embeds](#generic-iframe-embeds). The order of the list does not matter.
 - **The same component:** it takes the same props and renders exactly what `<SocialEmbed>` renders for the platforms it knows. Embed code of another platform goes to `fallback`, or to `onError` as `social-embeds: unrecognised embed code`; a URL of another platform is reported as `social-embeds: not a supported post URL: …`. A frame that a named platform serves never renders as a generic iframe, even when that platform is not in the list.
 - **A client module:** call `createSocialEmbed` once, at the top of a module with `'use client'`, and import the component from there. In the Next.js App Router a Server Component cannot call it, because it comes from a client module; it can render the component it returns.
@@ -734,7 +734,71 @@ export function Embed({ html }: { html: string }) {
 
 Client navigation needs nothing extra: each platform script loads once per page, and an embed that mounts after navigation renders without loading it again. With `lazy` (the default), a page with five embeds loads no platform script until the first embed comes near the viewport, and each embed then renders only when it comes near.
 
-In a Next.js 16 production build, with Turbopack (the default) or webpack, a platform component adds about 3 to 5.5 KB gzipped to a page (`FacebookEmbed` about 7 KB), a [`createSocialEmbed`](#only-the-platforms-you-use) component with five platforms about 12 to 13 KB, and `<SocialEmbed>` about 27 KB. Before 0.9.4, any one component added at least 15 KB under Turbopack. When a page's embed code comes from a CMS and can be any platform, `<SocialEmbed>` is the component that recognises all of them.
+In a Next.js 16 production build, with Turbopack (the default) or webpack, a platform component adds about 3 to 5.5 KB gzipped to a page (`FacebookEmbed` about 7 KB), a [`createSocialEmbed`](#only-the-platforms-you-use) component with five platforms about 12 to 13 KB, and `<SocialEmbed>` about 27 KB. Before 0.9.4, any one component added at least 15 KB under Turbopack. When a page's embed code comes from a CMS and can be any platform, `<SocialEmbed>` is the component that recognises all of them; see [Embed code from a CMS](#embed-code-from-a-cms) for loading less of it.
+
+### Embed code from a CMS
+
+Nothing chooses platforms per page. In a Next.js 16 build, Turbopack and webpack put every component a route can render into one chunk, so a page with one X post loads the same code as a page with every platform. Two things load less.
+
+**Pages without an embed, under Turbopack.** Turbopack loads the package on every page of a route that renders embeds, also on a page that has none: about 27 KB with `<SocialEmbed>`. Load it through `next/dynamic` instead:
+
+```tsx
+// app/lazy-social-embed.tsx
+'use client';
+
+import dynamic from 'next/dynamic';
+import type { SocialEmbedProps } from 'social-embeds';
+
+const SocialEmbed = dynamic(() =>
+  import('social-embeds').then((module) => module.SocialEmbed),
+);
+
+export function LazySocialEmbed(props: SocialEmbedProps) {
+  return <SocialEmbed {...props} />;
+}
+```
+
+Render `<LazySocialEmbed>` where you rendered `<SocialEmbed>`. A page without an embed then adds 1.8 KB, and a page with one about 29 KB. webpack already loads nothing on a page without an embed.
+
+**Recognition on the server.** `parseEmbed` in a Server Component keeps the code that reads embed code out of the browser. Render the component of each platform your editors use:
+
+```tsx
+// app/server-embed.tsx: a Server Component
+import {
+  FacebookEmbed,
+  GenericIframeEmbed,
+  InstagramEmbed,
+  TikTokEmbed,
+  XEmbed,
+  YouTubeEmbed,
+} from 'social-embeds';
+import { parseEmbed, parseIframe } from 'social-embeds/parser';
+
+export function ServerEmbed({ html }: { html: string }) {
+  const embed = parseEmbed(html);
+  if (!embed) {
+    const iframe = parseIframe(html);
+    return iframe ? <GenericIframeEmbed embed={iframe} /> : null;
+  }
+  switch (embed.platform) {
+    case 'x':
+      return <XEmbed embed={embed} />;
+    case 'instagram':
+      return <InstagramEmbed embed={embed} />;
+    case 'facebook':
+      return <FacebookEmbed embed={embed} locale="bg_BG" />;
+    case 'tiktok':
+      return <TikTokEmbed embed={embed} />;
+    case 'youtube':
+      return <YouTubeEmbed embed={embed} />;
+    // … one case for each platform your editors use
+    default:
+      return null;
+  }
+}
+```
+
+With every platform in the switch it adds about 21 KB under Turbopack or webpack, against 27 KB for `<SocialEmbed>`; with the five above and generic iframes, about 12 KB under Turbopack. As with `<SocialEmbed>`, Turbopack loads it on every page of the route, and webpack only on a page with an embed. Each case can pass the platform's own props, such as Facebook's `locale`, which `<SocialEmbed>` has no prop for. Return your own fallback where the switch returns `null`. `onLoad` and `onError` cannot be passed from a Server Component, so a platform component that needs them goes in a Client Component of your own, as above.
 
 ## Server-side fallback content
 
