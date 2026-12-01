@@ -1,4 +1,5 @@
 import { FinalError } from '../core/drivers';
+import { titleFrames, titleOr } from '../core/frame-title';
 import type { FrameLayout } from '../core/layout';
 import type { ScriptPlan } from '../core/plan';
 import { postLinkText, postUrl } from '../core/post-link';
@@ -51,6 +52,10 @@ export function mountScript(
   box.append(...shown);
   wrapper.append(box);
   host.append(wrapper);
+  let untitle = titleFrames(
+    container,
+    titleOr(options.iframeTitle, plan.title),
+  );
 
   const show = (nodes: readonly Node[]) => {
     for (const node of shown) node.parentNode?.removeChild(node);
@@ -135,13 +140,16 @@ export function mountScript(
     cancelNear();
     clearTimeout(timer);
     stop();
+    untitle();
     wrapper.remove();
   };
   return {
     wrapper,
     cleanup,
-    update(layout, eager) {
+    update(layout, eager, iframeTitle) {
       style(layout);
+      untitle();
+      untitle = titleFrames(container, titleOr(iframeTitle, plan.title));
       if (eager) start();
     },
   };

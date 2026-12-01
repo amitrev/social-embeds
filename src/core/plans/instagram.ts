@@ -34,6 +34,7 @@ export function instagramPlan(
     driver: instagramDriver,
     minHeight: MIN_HEIGHT,
     label: 'Instagram',
+    title: 'Instagram post',
     hasFallback: hasFallback(embed.fallbackHtml),
     maxWidth: 540,
   };

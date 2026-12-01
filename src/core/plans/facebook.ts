@@ -112,6 +112,7 @@ export function facebookPlan(
     driver: facebookDriver(sdkLocale),
     minHeight: MIN_HEIGHT[embed.kind],
     label: 'Facebook',
+    title: embed.kind === 'video' ? 'Facebook video' : 'Facebook post',
     hasFallback: hasFallback(embed.fallbackHtml),
     maxWidth: embed.kind === 'post' ? POST_MAX_WIDTH : undefined,
   };

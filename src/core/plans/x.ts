@@ -48,6 +48,7 @@ export function xPlan(embed: ParsedEmbed, options: XOptions): Plan | PlanError {
     driver: xDriver,
     minHeight: MIN_HEIGHT,
     label: 'X',
+    title: 'X post',
     hasFallback: hasFallback(embed.fallbackHtml),
     maxWidth: 550,
   };

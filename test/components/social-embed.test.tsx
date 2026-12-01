@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SocialEmbed } from '../../src';
-import { parseIframe } from '../../src/parser';
+import { SocialEmbed, type SocialEmbedProps } from '../../src';
+import { parseIframe, type Platform } from '../../src/parser';
 import dailymotionOembed from '../fixtures/dailymotion/oembed.html?raw';
 import dailymotion from '../fixtures/dailymotion/player-id-docs.html?raw';
 import fbVideo from '../fixtures/facebook/video-sdk-docs.html?raw';
@@ -598,6 +598,34 @@ describe('SocialEmbed props', () => {
     expect(wrapper.className).toBe('embed');
     expect(wrapper.style.maxWidth).toBe('640px');
     expect(wrapper.style.height).toBe('360px');
+  });
+
+  it('forwards iframeTitle to every embed, as a string or per platform', () => {
+    const titleOf = (
+      props: Pick<SocialEmbedProps, 'iframeTitle'> &
+        ({ url: string } | { html: string }),
+    ) =>
+      render(<SocialEmbed {...props} lazy={false} />)
+        .container.querySelector('iframe')
+        ?.getAttribute('title');
+    const youtube = 'https://youtu.be/jNQXAC9IVRw';
+    const local = vi.fn((platform: Platform | 'iframe') =>
+      platform === 'youtube' ? 'Видео в YouTube' : undefined,
+    );
+
+    expect(titleOf({ url: youtube, iframeTitle: 'Видео' })).toBe('Видео');
+    expect(titleOf({ url: youtube, iframeTitle: local })).toBe(
+      'Видео в YouTube',
+    );
+    expect(local).toHaveBeenLastCalledWith('youtube');
+    expect(
+      titleOf({ url: 'https://vimeo.com/76979871', iframeTitle: local }),
+    ).toBe('Vimeo video player');
+    expect(titleOf({ html: mapsFixture, iframeTitle: local })).toBe(
+      'Embedded content',
+    );
+    expect(local).toHaveBeenLastCalledWith('iframe');
+    expect(titleOf({ html: mapsFixture, iframeTitle: 'Карта' })).toBe('Карта');
   });
 
   it('forwards maxHeight to iframe embeds only', () => {

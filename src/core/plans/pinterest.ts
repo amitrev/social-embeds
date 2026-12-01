@@ -37,6 +37,7 @@ export function pinterestPlan(
     driver: pinterestDriver,
     minHeight: MIN_HEIGHT,
     label: 'Pinterest',
+    title: 'Pinterest pin',
     hasFallback: false,
     maxWidth: PIN_WIDTHS[String(merged.width)] ?? DEFAULT_PIN_WIDTH,
   };

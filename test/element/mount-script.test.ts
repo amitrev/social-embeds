@@ -21,6 +21,7 @@ function plan(driver: Driver, extra: Partial<ScriptPlan> = {}): ScriptPlan {
     driver,
     minHeight: 240,
     label: 'X',
+    title: 'X post',
     hasFallback: false,
     ...extra,
   };
@@ -166,6 +167,56 @@ describe('mountScript', () => {
     update({ width: '50%' }, false);
     expect(wrapper.style.width).toBe('50%');
     expect(wrapper.style.maxWidth).toBe('550px');
+  });
+
+  it('titles the iframes the driver adds, never one that has a title', async () => {
+    const render = vi.fn((container: HTMLElement) => {
+      const titled = document.createElement('iframe');
+      titled.setAttribute('title', 'X Post');
+      container.append(document.createElement('iframe'), titled);
+      return () => {};
+    });
+    mount(plan({ load: () => Promise.resolve(), render }));
+    lastObserver().enter();
+    await flush();
+    const titles = [...host.querySelectorAll('iframe')].map((iframe) =>
+      iframe.getAttribute('title'),
+    );
+    expect(titles).toEqual(['X post', 'X Post']);
+  });
+
+  it('takes the iframeTitle option, and a new one from update', async () => {
+    const { update, cleanup } = mountScript(
+      host,
+      plan({ load: () => Promise.resolve(), render: () => () => {} }),
+      {
+        eager: true,
+        placeholder: [],
+        iframeTitle: 'Публикация в X',
+        onLoad: onLoad as () => void,
+        onError: onError as (error: Error) => void,
+      },
+    );
+    const container = host.querySelector('#m')?.parentElement;
+    container?.append(document.createElement('iframe'));
+    await flush();
+    const iframe = host.querySelector('iframe');
+    expect(iframe?.getAttribute('title')).toBe('Публикация в X');
+    update({}, false, 'Друго');
+    await flush();
+    expect(iframe?.getAttribute('title')).toBe('Друго');
+    update({}, false, ' ');
+    await flush();
+    expect(iframe?.getAttribute('title')).toBe('X post');
+    update({}, false, 'Друго');
+    update({}, false, undefined);
+    await flush();
+    expect(iframe?.getAttribute('title')).toBe('X post');
+    cleanup();
+    const late = document.createElement('iframe');
+    container?.append(late);
+    await flush();
+    expect(late.hasAttribute('title')).toBe(false);
   });
 
   it('starts at once when eager turns on before near, and only once', async () => {
