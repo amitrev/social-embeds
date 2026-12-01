@@ -27,9 +27,16 @@ export class FakeIntersectionObserver {
   }
 
   enter() {
+    this.report(true);
+  }
+
+  leave() {
+    this.report(false);
+  }
+
+  private report(isIntersecting: boolean) {
     const entries = this.targets.map(
-      (target) =>
-        ({ isIntersecting: true, target }) as IntersectionObserverEntry,
+      (target) => ({ isIntersecting, target }) as IntersectionObserverEntry,
     );
     act(() => {
       this.callback(entries, this as unknown as IntersectionObserver);
@@ -46,6 +53,28 @@ export function lastObserver(): FakeIntersectionObserver {
   const observer = FakeIntersectionObserver.instances.at(-1);
   if (!observer) throw new Error('no IntersectionObserver was created');
   return observer;
+}
+
+/** The observer of the viewport itself, without the near-viewport margin. */
+export function onScreenObserver(): FakeIntersectionObserver {
+  const observer = [...FakeIntersectionObserver.instances]
+    .reverse()
+    .find((instance) => instance.options?.rootMargin === undefined);
+  if (!observer) throw new Error('no on-screen IntersectionObserver');
+  return observer;
+}
+
+/** Sets `document.visibilityState` and fires `visibilitychange`; `undefined` restores it. */
+export function setVisibility(state: DocumentVisibilityState | undefined) {
+  if (state === undefined) Reflect.deleteProperty(document, 'visibilityState');
+  else
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => state,
+    });
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
 }
 
 export class FakeResizeObserver {

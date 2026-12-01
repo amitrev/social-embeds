@@ -1,6 +1,6 @@
 import type { ParsedEmbed } from '../../parser';
 import type { MessageHeight, Plan, PlanError } from '../plan';
-import { listenForHeight } from '../message-height';
+import { listenForHeight, watchOnScreen } from '../message-height';
 
 const VIDEO_EXTRA = 165; // what Truth Social's embed.js adds for a video post
 
@@ -16,6 +16,7 @@ const TRUTH_SOCIAL_HEIGHT: MessageHeight = {
   origin: 'https://truthsocial.com',
   read: setHeight,
   listen: listenForHeight,
+  onScreen: watchOnScreen,
 };
 
 /** A video post reports its height before the video is sized (docs/decisions.md D100). */
@@ -29,6 +30,7 @@ const TRUTH_SOCIAL_VIDEO_HEIGHT: MessageHeight = {
       : height + VIDEO_EXTRA;
   },
   listen: listenForHeight,
+  onScreen: watchOnScreen,
 };
 
 const CANONICAL = /^https:\/\/truthsocial\.com\/(@[^/]+)\/posts\/\d+$/;

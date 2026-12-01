@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
+import type { MessageHeight } from '../core/plan';
 import { ROOT_MARGIN } from '../core/timing';
 
 /** False on the server and in the first client render, so the markup matches on hydration. */
@@ -29,6 +30,20 @@ export function useNearViewport(
     };
   }, [ref, lazy]);
   return near;
+}
+
+/** Whether `watch` reports the element on screen; false while `watch` is undefined. */
+export function useOnScreen(
+  ref: RefObject<Element | null>,
+  watch: MessageHeight['onScreen'] | undefined,
+): boolean {
+  const [onScreen, setOnScreen] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!watch || !element) return;
+    return watch(element, setOnScreen);
+  }, [ref, watch]);
+  return watch !== undefined && onScreen;
 }
 
 /** Calls `onError` from an effect, once per distinct message. */

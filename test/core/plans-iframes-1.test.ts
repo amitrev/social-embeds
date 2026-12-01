@@ -14,7 +14,7 @@ import snapchatLens from '../fixtures/snapchat/lens-share.html?raw';
 import telegramOptions from '../fixtures/telegram/widget-configurator-options.html?raw';
 import tiktokPlayer from '../fixtures/tiktok/oembed-player.html?raw';
 import youtubeNocookie from '../fixtures/youtube/share-nocookie-controls-start.html?raw';
-import { listenForHeight } from '../../src/core/message-height';
+import { listenForHeight, watchOnScreen } from '../../src/core/message-height';
 
 function parser(platform: Platform) {
   const found = parserFor(platform);
@@ -194,6 +194,7 @@ describe('telegramPlan', () => {
         origin: 'https://t.me',
         read: expect.any(Function) as unknown,
         listen: listenForHeight,
+        onScreen: watchOnScreen,
       },
       startHeight: 300,
       maxWidth: 500,
@@ -314,6 +315,7 @@ describe('redditPlan', () => {
         origin: 'https://embed.reddit.com',
         read: expect.any(Function) as unknown,
         listen: listenForHeight,
+        onScreen: watchOnScreen,
       },
       startHeight: 552,
       maxWidth: 640,

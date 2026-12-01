@@ -33,3 +33,37 @@ export function listenForHeight(
     window.removeEventListener('message', listen);
   };
 }
+
+/**
+ * `MessageHeight.onScreen`: whether the element is in the viewport of a visible page, once at the
+ * first observation, then on each change. Without IntersectionObserver it is always on screen.
+ */
+export function watchOnScreen(
+  element: Element,
+  onChange: (onScreen: boolean) => void,
+): () => void {
+  if (typeof IntersectionObserver === 'undefined') {
+    onChange(true);
+    return () => {};
+  }
+  let intersecting = false;
+  let last: boolean | undefined;
+  const update = () => {
+    const onScreen = intersecting && document.visibilityState !== 'hidden';
+    if (onScreen === last) return;
+    last = onScreen;
+    onChange(onScreen);
+  };
+  const observer = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1];
+    if (!entry) return;
+    intersecting = entry.isIntersecting;
+    update();
+  });
+  observer.observe(element);
+  document.addEventListener('visibilitychange', update);
+  return () => {
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', update);
+  };
+}

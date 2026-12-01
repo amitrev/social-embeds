@@ -1451,6 +1451,28 @@ One page per app, Next.js 16.4, page JavaScript added to a page without an embed
 - **What it costs:** nothing in esbuild's bundles from `dist`, which already dropped these; `social-embeds/element` grows by 0.1 KB.
 - **Not done:** lazy-loading each platform's rendering in `<SocialEmbed>` was built and measured in the same apps, then dropped: Turbopack merged the 30 dynamic imports into one 17 KB chunk that every page importing the package loaded up front, so a `<SocialEmbed>` page grew by 5 KB and a `YouTubeEmbed` page by 15 KB, while webpack saved 7 KB.
 
+## Height timeout on screen (2026-12-01, after 0.9.5)
+
+### D119. A frame sized by messages counts its timeout only on screen
+
+Bluesky and Tumblr reported `did not report its height` on every run in the desktop app's browser pane.
+
+- **The frames are unchanged.** Read on 2026-12-01: Bluesky's frame posts `{ height, id }` to `'*'` (D70) and Tumblr's posts `{"method":"tumblr-post:sizeChange","args":[…]}` (D74), both from a `ResizeObserver`. Chrome runs neither painting nor a `ResizeObserver` in a cross-origin frame that is off screen or in a hidden page.
+- **Telegram and Reddit post on load.** In a minimized Chrome window their frames still posted (`{"event":"resize","height":384}`, `{"type":"resize.embed","data":316}`). Bluesky and Tumblr posted nothing and timed out at their start heights.
+- **The pane:** hidden, it stops painting (rAF ran 81 times in 18 s) but reports `visibilityState: 'visible'`. With paints forced by screenshots, both frames took their heights (949 and 1693 px).
+- **The package's part:** D81 started the 15 s when the frame came within 200 px. In headless Chrome 158 with an 813 px viewport, `/tumblr`'s second frame was created near the fold, then pushed to y = 2156 when the first grew from 400 to 1693 px. It posted nothing and reported `onError`, although it sized itself once scrolled to.
+
+For frames sized by messages, the 15 s now run only while the frame's box intersects the viewport and `document.visibilityState` is not `hidden`. Leaving either stops the count, and coming back starts a full 15 s. `onError` fires at most once, and a height that arrives later still calls `onLoad` (D78). Frames timed by `load` keep D91: `load` fires off screen too.
+
+`MessageHeight.onScreen` (`watchOnScreen` in `core/message-height.ts`) does the watching. The 7 plans carry it as they carry `listen` (D115), so the other iframe components bundle only the hook that calls it.
+
+Measured with rolldown from `dist`, minified, gzipped, React external: `BlueskyEmbed` 4.26 to 4.43 KB, `TumblrEmbed` 2.96 to 3.13 KB, `TelegramEmbed` 3.14 to 3.32 KB, `YouTubeEmbed` 3.85 to 3.90 KB, `TikTokEmbed` 3.12 to 3.17 KB, `<SocialEmbed>` 26.88 to 27.03 KB, `social-embeds/element` 26.94 to 27.11 KB.
+
+Checked in headless Chrome 158 against the playground: on `/tumblr` at 813 px the pushed frame reported no error in 20 s, then took 1693 px when scrolled to. `/bluesky` frames took 949 px. In a minimized window `/tumblr` reported no error in 20 s. On `/element` the Bluesky and Tumblr URL samples fired `load` at 949 and 1693 px.
+
+- **Not covered:** a page that stops painting while it reports `visible`, as the hidden pane does; nothing on the page can tell.
+- **Reddit's other timeouts:** in headless Chrome `embed.reddit.com` answered every frame with HTTP 403, so no height came. Headful Chrome got 200. The package cannot change that.
+
 ## Open VERIFY items
 
 | ID  | Item                                            | Milestone | Status                                          |

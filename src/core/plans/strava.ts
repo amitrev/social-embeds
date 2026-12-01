@@ -1,6 +1,6 @@
 import type { ParsedEmbed } from '../../parser';
 import type { MessageHeight, Plan, PlanError } from '../plan';
-import { listenForHeight } from '../message-height';
+import { listenForHeight, watchOnScreen } from '../message-height';
 
 /** The display options of Strava's embed code (docs/decisions.md D97). */
 export type StravaOptions = {
@@ -25,6 +25,7 @@ const STRAVA_HEIGHT: MessageHeight = {
       : undefined;
   },
   listen: listenForHeight,
+  onScreen: watchOnScreen,
 };
 
 function styleOf(value: unknown): 'standard' | 'minimal' {

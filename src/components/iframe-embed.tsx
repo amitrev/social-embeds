@@ -9,7 +9,7 @@ import {
 import { FRAME_TIMEOUT_MS } from '../core/timing';
 import { frameStyle } from '../core/layout';
 import type { IframePlan, MessageHeight, SizeInSrc } from '../core/plan';
-import { useNearViewport } from './hooks';
+import { useNearViewport, useOnScreen } from './hooks';
 import type { FrameProps } from './shared';
 
 export type { MessageHeight };
@@ -119,9 +119,14 @@ function Frame({
   const frame = useRef<HTMLDivElement>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
   const near = useNearViewport(frame, lazy);
-  // With lazy off the timeout still waits for the frame to be near (docs/decisions.md D81, D91).
-  const inView = useNearViewport(frame, !lazy);
   const [loaded, setLoaded] = useState(false);
+  // With lazy off the load timeout still waits for the frame to be near (docs/decisions.md D81, D91).
+  const inView = useNearViewport(frame, !lazy && !messageHeight);
+  // Chrome paints a cross-origin frame only on screen, and these post once painted (D119).
+  const onScreen = useOnScreen(
+    frame,
+    near && !loaded ? messageHeight?.onScreen : undefined,
+  );
   const [reportedHeight, setReportedHeight] = useState<number>();
   const [boxWidth, setBoxWidth] = useState<number>();
   const reported = useRef(false);
@@ -160,8 +165,9 @@ function Frame({
     return sizing.current?.watch(element, setBoxWidth);
   }, [near, sized]);
 
+  const counting = messageHeight ? onScreen : inView;
   useEffect(() => {
-    if (!near || !inView) return;
+    if (!near || !counting) return;
     const failure = messageHeight
       ? 'did not report its height'
       : 'did not load';
@@ -175,7 +181,7 @@ function Frame({
     return () => {
       clearTimeout(timer);
     };
-  }, [near, inView, messageHeight, title]);
+  }, [near, counting, messageHeight, title]);
 
   const wrapper: CSSProperties = {
     ...frameStyle(
