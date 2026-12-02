@@ -2,6 +2,7 @@ import { FinalError } from '../core/drivers';
 import { titleFrames, titleOr } from '../core/frame-title';
 import type { FrameLayout } from '../core/layout';
 import type { ScriptPlan } from '../core/plan';
+import { type ScreenTimer, screenTimer } from '../core/screen-timer';
 import {
   RENDER_ATTEMPTS,
   RENDER_TIMEOUT_MS,
@@ -65,12 +66,14 @@ export function mountScript(
   let done = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stop = () => {};
+  let screen: ScreenTimer | undefined;
 
   // Any attempt's render signal counts, even one that arrives after a retry began.
   const finish = () => {
     if (cancelled || done) return;
     done = true;
     clearTimeout(timer);
+    screen?.stop();
     stop();
     show([]);
     onLoad();
@@ -96,25 +99,27 @@ export function mountScript(
   };
   const attempt = (number: number) => {
     if (cancelled || done) return;
-    try {
-      stop = driver.render(container, finish);
-    } catch (error) {
-      retryOrFail(number, toError(error));
-      return;
-    }
-    // finish() may already have run inside render(); retryOrFail() then does nothing.
-    timer = setTimeout(() => {
+    // Started first: a render signal inside render() clears it.
+    screen?.start(RENDER_TIMEOUT_MS, () => {
       retryOrFail(
         number,
         new Error(`social-embeds: the ${label} embed did not render`),
       );
-    }, RENDER_TIMEOUT_MS);
+    });
+    try {
+      stop = driver.render(container, finish);
+    } catch (error) {
+      screen?.clear();
+      retryOrFail(number, toError(error));
+    }
   };
 
   let started = false;
   const start = () => {
     if (started) return;
     started = true;
+    // Off screen or in a hidden page, a platform frame may not paint, so it cannot render.
+    screen = screenTimer(container);
     driver.load().then(
       () => {
         attempt(1);
@@ -131,6 +136,7 @@ export function mountScript(
     cancelled = true;
     cancelNear();
     clearTimeout(timer);
+    screen?.stop();
     stop();
     untitle();
     wrapper.remove();

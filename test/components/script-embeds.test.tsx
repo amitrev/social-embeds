@@ -17,7 +17,12 @@ import pinterestIframe from '../fixtures/pinterest/oembed-iframe.html?raw';
 import threadsCode from '../fixtures/threads/embed-dialog.html?raw';
 import xOptions from '../fixtures/x/oembed-options.html?raw';
 import type { LoadPlatformScript } from '../loader/helpers';
-import { installObserver, lastObserver } from './helpers';
+import {
+  installObserver,
+  lastObserver,
+  onScreenObserver,
+  setVisibility,
+} from './helpers';
 
 const load = vi.hoisted(() =>
   vi.fn<LoadPlatformScript>(() => Promise.resolve()),
@@ -151,6 +156,7 @@ describe('XEmbed', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(twttr.widgets.load).toHaveBeenCalledTimes(1);
+    onScreenObserver().enter();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(15_000 + 1000);
@@ -168,6 +174,80 @@ describe('XEmbed', () => {
       new Error('social-embeds: the X embed did not render'),
     );
     expect(container.innerHTML).toBe('');
+  });
+
+  it('counts the render timeout only while the embed is on screen', async () => {
+    vi.useFakeTimers();
+    const twttr = fakeTwttr();
+    const onError = vi.fn();
+    const { container } = render(
+      <XEmbed
+        url="https://x.com/jack/status/20"
+        onError={onError}
+        lazy={false}
+      />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledOnce();
+    expect(onError).not.toHaveBeenCalled();
+    expect(container.innerHTML).not.toBe('');
+
+    onScreenObserver().enter();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000 + 1000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts the count again when the embed leaves the screen', async () => {
+    vi.useFakeTimers();
+    const twttr = fakeTwttr();
+    render(<XEmbed url="https://x.com/jack/status/20" lazy={false} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    onScreenObserver().enter();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    onScreenObserver().leave();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    onScreenObserver().enter();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledOnce();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000 + 1000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops the count while the page is hidden', async () => {
+    vi.useFakeTimers();
+    const twttr = fakeTwttr();
+    render(<XEmbed url="https://x.com/jack/status/20" lazy={false} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    onScreenObserver().enter();
+    try {
+      setVisibility('hidden');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(twttr.widgets.load).toHaveBeenCalledOnce();
+    } finally {
+      setVisibility(undefined);
+    }
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000 + 1000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledTimes(2);
   });
 
   it('reports a script that fails to load', async () => {
@@ -414,6 +494,7 @@ describe('FacebookEmbed', () => {
         onError={onError}
       />,
     );
+    onScreenObserver().enter();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3 * 15_000 + 1000 + 2000);
     });

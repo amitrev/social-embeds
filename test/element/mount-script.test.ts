@@ -7,7 +7,11 @@ import {
   RETRY_DELAY_MS,
 } from '../../src/core/timing';
 import { mountScript } from '../../src/element/mount-script';
-import { installObserver, lastObserver } from '../components/helpers';
+import {
+  installObserver,
+  lastObserver,
+  onScreenObserver,
+} from '../components/helpers';
 
 let host: HTMLElement;
 let onLoad: ReturnType<typeof vi.fn>;
@@ -87,6 +91,7 @@ describe('mountScript', () => {
     await flush();
     expect(skeletonOf()).toBeNull();
     expect(onLoad).toHaveBeenCalledTimes(1);
+    onScreenObserver().enter();
     await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS * 2);
     expect(onError).not.toHaveBeenCalled();
   });
@@ -239,6 +244,7 @@ describe('mountScript', () => {
     const render = vi.fn(() => stop);
     mount(plan({ load: () => Promise.resolve(), render }));
     lastObserver().enter();
+    onScreenObserver().enter();
     await flush();
     await vi.advanceTimersByTimeAsync(
       RENDER_TIMEOUT_MS * RENDER_ATTEMPTS + RETRY_DELAY_MS + RETRY_DELAY_MS * 2,
@@ -319,6 +325,7 @@ describe('mountScript', () => {
       ),
     );
     lastObserver().enter();
+    onScreenObserver().enter();
     await flush();
     await vi.advanceTimersByTimeAsync(
       RENDER_TIMEOUT_MS * RENDER_ATTEMPTS + RETRY_DELAY_MS * 3,
@@ -330,6 +337,23 @@ describe('mountScript', () => {
     expect(onLoad).not.toHaveBeenCalled();
   });
 
+  it('counts the render timeout only while the embed is on screen', async () => {
+    const render = vi.fn(() => () => {});
+    mount(plan({ load: () => Promise.resolve(), render }));
+    lastObserver().enter();
+    await flush();
+    await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS * 4);
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+    expect(host.childNodes).toHaveLength(1);
+    onScreenObserver().enter();
+    await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS + RETRY_DELAY_MS);
+    expect(render).toHaveBeenCalledTimes(2);
+    onScreenObserver().leave();
+    await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS * 4);
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
   it('counts a late signal from an earlier attempt', async () => {
     let first: (() => void) | undefined;
     const render = vi.fn((_: HTMLElement, done: () => void) => {
@@ -338,6 +362,7 @@ describe('mountScript', () => {
     });
     mount(plan({ load: () => Promise.resolve(), render }));
     lastObserver().enter();
+    onScreenObserver().enter();
     await flush();
     await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS + RETRY_DELAY_MS);
     expect(render).toHaveBeenCalledTimes(2);
