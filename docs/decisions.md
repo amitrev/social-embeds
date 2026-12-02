@@ -1508,6 +1508,15 @@ Measured in Next.js 16.4.6 production builds of 0.10.0, one app per setup. Each 
 
 No API chooses platforms at runtime, and the package has no per-platform entries. A `social-embeds/server` component would save the same 6 KB as a switch written in the app, but it could take no `onLoad` or `onError`, which cannot cross into the browser, and it would be a second API to keep. The README's Next.js section shows both recipes; the switch in it was built with Next.js 16.4.6, TypeScript included.
 
+## Threads: the same post twice (2026-12-02, after 0.10.0)
+
+### D122. Each rendered Threads blockquote gets its own id
+
+On the playground's `/many` page, the second embed of the same Threads post reported `the Threads embed did not render`, in Chromium and in Firefox 161.
+
+- **Cause:** `embed.js` (read 2026-12-01) gives each iframe a `data-text-app-payload-id` with the blockquote's `id`, and on every height message removes `document.getElementById` of that id (D32 kept the embed code's `id="ig-tp-{code}"` for this). Both copies of a post carry the same id. In headless Firefox the first copy's frame posted 4 heights (578, 578, 586 px): the first removed its own blockquote, a later one removed the second copy's, which was still waiting off screen with `lazy`. When the second copy came near, its container was empty and `process()` had nothing to render. Two copies that render at once, as with `lazy={false}`, both rendered.
+- **Fix:** the Threads driver adds `-{n}` to the blockquote's id, from a counter, just before it adds the class, and only when the blockquote has no class yet, so a retry keeps the id `embed.js` linked (D39). The server HTML and the plan's markup keep `ig-tp-{code}`. React and the element share the driver.
+
 ## Open VERIFY items
 
 | ID  | Item                                            | Milestone | Status                                          |

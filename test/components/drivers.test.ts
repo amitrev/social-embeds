@@ -136,6 +136,67 @@ describe('instagramDriver and threadsDriver', () => {
     expect(blockquote.className).toBe('text-post-media-registered');
   });
 
+  it('keeps a second copy of the post when the first one reports its height again', async () => {
+    // What embed.js does: an iframe per blockquote, linked by the blockquote's id, and on
+    // every height message it removes the element with that id.
+    const frames: HTMLIFrameElement[] = [];
+    page.instgrm = {
+      Embeds: {
+        process: () => {
+          for (const blockquote of [
+            ...document.getElementsByClassName('text-post-media'),
+          ]) {
+            const iframe = document.createElement('iframe');
+            iframe.setAttribute('data-text-app-payload-id', blockquote.id);
+            blockquote.before(iframe);
+            blockquote.className = 'text-post-media-registered';
+            frames.push(iframe);
+          }
+        },
+      },
+    };
+    const reportHeight = (iframe: HTMLIFrameElement | undefined) => {
+      const id = iframe?.getAttribute('data-text-app-payload-id') ?? '';
+      document.getElementById(id)?.remove();
+    };
+    const markup = '<blockquote id="ig-tp-Df5MmLBm0O7"></blockquote>';
+    const second = document.createElement('div');
+    container.innerHTML = markup;
+    second.innerHTML = markup;
+    document.body.append(second);
+
+    const first = vi.fn();
+    threadsDriver.render(container, first);
+    reportHeight(frames[0]);
+    reportHeight(frames[0]);
+    await vi.waitFor(() => {
+      expect(first).toHaveBeenCalled();
+    });
+    expect(second.querySelector('blockquote')).not.toBeNull();
+
+    const done = vi.fn();
+    threadsDriver.render(second, done);
+    reportHeight(frames[1]);
+    await vi.waitFor(() => {
+      expect(done).toHaveBeenCalled();
+    });
+  });
+
+  it('gives the blockquote its own id once, so a retry keeps the one embed.js linked', () => {
+    const process = vi.fn();
+    page.instgrm = { Embeds: { process } };
+    container.innerHTML = '<blockquote id="ig-tp-Df5MmLBm0O7"></blockquote>';
+    const blockquote = container.querySelector('blockquote');
+    process.mockImplementationOnce(() => {
+      if (blockquote) blockquote.className = 'text-post-media-registered';
+    });
+    threadsDriver.render(container, vi.fn());
+    const id = blockquote?.id;
+    expect(id).toMatch(/^ig-tp-Df5MmLBm0O7-/);
+    threadsDriver.render(container, vi.fn());
+    expect(blockquote?.id).toBe(id);
+  });
+
   it('throws when instgrm.Embeds.process is missing', () => {
     expect(() => threadsDriver.render(container, vi.fn())).toThrow(
       'social-embeds: instgrm.Embeds.process is missing',
