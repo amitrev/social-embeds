@@ -1461,6 +1461,7 @@ Lighthouse's and axe's `frame-title` audit failed on a woman.bg page with an Ins
 - **Fix:** `titleFrames` gives each iframe under a script embed's container that has no title, or only whitespace, the plan's `title` (`Instagram post`, `Threads post`, `X post`, `Facebook post`, `Facebook video`, `Pinterest pin`). A `MutationObserver` on the container keeps doing so for iframes added or replaced later, from mount to unmount, apart from the driver's render watch: it does not wait for the embed to come near, and it keeps running after `onLoad` and across `<Activity>`. A title the script or the host set is never replaced; a title the package set is replaced when `iframeTitle` changes.
 - **Override:** `iframeTitle` sets the title on every embed, and a blank one keeps the default, since an empty `title` fails the audit too: on the package's own iframe, where the plan's title stays in error messages, and on a script's iframe that has none. `<SocialEmbed>` also takes a function of the platform id, `'iframe'` for a generic iframe, so one prop can localise every platform. The element's `iframe-title` attribute does the same and retitles in place.
 - **Checked:** axe-core 4.14 `frame-title` on `/eager` (5 script embeds, `lazy` off) and on `/many` after scrolling (38 visible iframes, Instagram, X and TikTok among them): no violations.
+- **Firefox:** in headless Firefox 161 on 2026-12-01, against a production build of the playground at 0.10.0, Instagram's and Threads' iframes got `Instagram post` and `Threads post`, X's kept `X Post` and Facebook's kept `fb:post Facebook Social Plugin` and `fb:video Facebook Social Plugin`. With strict tracking protection, the Threads frame that rendered was titled too.
 - **What it costs:** `social-embeds/element` grows by about 0.24 KB gzipped.
 
 ## Height timeout on screen (2026-12-01, after 0.9.5)
@@ -1481,6 +1482,11 @@ For frames sized by messages, the 15 s now run only while the frame's box inters
 Measured with rolldown from `dist`, minified, gzipped, React external: `BlueskyEmbed` 4.26 to 4.43 KB, `TumblrEmbed` 2.96 to 3.13 KB, `TelegramEmbed` 3.14 to 3.32 KB, `YouTubeEmbed` 3.85 to 3.90 KB, `TikTokEmbed` 3.12 to 3.17 KB, `<SocialEmbed>` 26.88 to 27.03 KB, `social-embeds/element` 26.94 to 27.11 KB.
 
 Checked in headless Chrome 158 against the playground: on `/tumblr` at 813 px the pushed frame reported no error in 20 s, then took 1693 px when scrolled to. `/bluesky` frames took 949 px. In a minimized window `/tumblr` reported no error in 20 s. On `/element` the Bluesky and Tumblr URL samples fired `load` at 949 and 1693 px.
+
+Checked in headless Firefox 161 on 2026-12-01, against a production build of the playground at 0.10.0, with a new profile. Each screen of `/element` stayed in view for 3 s, then each embed still waiting was kept on screen for 18 s:
+
+- **Standard tracking protection:** 48 of the 51 embeds fired `load`, Bluesky at 949 px and Tumblr at 1693 px; the other 3 are the samples meant to fail (Dailymotion without a Player ID, Bluesky's handle URL, Rumble's page URL). On `/many` the only error was the second copy of one Threads post (D122).
+- **Strict tracking protection**, after 45 s for the block lists to download: 33 of 51 fired `load`, and none was left waiting. The two Reddit frames were still waiting after the fast pass, then reported `did not report its height` after 18 s on screen. TikTok, Snapchat and LinkedIn reported `did not load` (D91). X's `widgets.js` and Instagram's `embed.js` reported `did not initialise`, and Facebook's SDK `could not load`.
 
 - **Not covered:** a page that stops painting while it reports `visible`, as the hidden pane does; nothing on the page can tell.
 - **Reddit's other timeouts:** in headless Chrome `embed.reddit.com` answered every frame with HTTP 403, so no height came. Headful Chrome got 200. The package cannot change that.
