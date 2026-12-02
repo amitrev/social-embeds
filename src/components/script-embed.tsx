@@ -8,7 +8,6 @@ import {
 import { type Driver, FinalError } from '../core/drivers';
 import { titleFrames, titleOr } from '../core/frame-title';
 import type { ScriptPlan } from '../core/plan';
-import { postLinkText, postUrl } from '../core/post-link';
 import {
   RENDER_ATTEMPTS,
   RENDER_TIMEOUT_MS,
@@ -76,7 +75,7 @@ export function ScriptEmbed({
   const container = useRef<HTMLDivElement>(null);
   const near = useNearViewport(container, lazy);
   const [rendered, setRendered] = useState(false);
-  const [failure, setFailure] = useState<{ href: string | undefined }>();
+  const [failed, setFailed] = useState(false);
   const done = useRef(false);
   const callbacks = useRef({ onLoad, onError });
   useEffect(() => {
@@ -97,7 +96,6 @@ export function ScriptEmbed({
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stop = () => {};
-    const href = postUrl(element);
 
     // Any attempt's render signal counts, even one that arrives after a retry began.
     const finish = () => {
@@ -109,7 +107,8 @@ export function ScriptEmbed({
       callbacks.current.onLoad?.();
     };
     const fail = (error: Error) => {
-      setFailure({ href });
+      done.current = true;
+      setFailed(true);
       callbacks.current.onError?.(error);
     };
     const retryOrFail = (number: number, error: Error) => {
@@ -160,6 +159,7 @@ export function ScriptEmbed({
     };
   }, [near, driver, label]);
 
+  if (failed) return null;
   const wrapper: CSSProperties = { width, maxWidth, ...style };
   // Script-based embeds size themselves: the wrapper only limits the width.
   return (
@@ -174,11 +174,7 @@ export function ScriptEmbed({
         />
         {!hasFallback &&
           !rendered &&
-          (failure
-            ? failure.href !== undefined && (
-                <a href={failure.href}>{postLinkText(label)}</a>
-              )
-            : (placeholder ?? <Skeleton minHeight={minHeight} />))}
+          (placeholder ?? <Skeleton minHeight={minHeight} />)}
       </div>
     </div>
   );
