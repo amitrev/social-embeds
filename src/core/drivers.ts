@@ -41,6 +41,13 @@ const globals = () => window as unknown as Globals;
 /** Thrown by `render` when another attempt cannot succeed. */
 export class FinalError extends Error {}
 
+/** After the final failure a frame with a height stays: the platform drew it (docs/decisions.md D124). */
+export function hasDrawnFrame(container: Element): boolean {
+  return [...container.querySelectorAll('iframe')].some(
+    (iframe) => iframe.getBoundingClientRect().height > 0,
+  );
+}
+
 function watch(
   container: HTMLElement,
   rendered: (container: HTMLElement) => boolean,

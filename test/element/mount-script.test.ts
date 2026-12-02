@@ -337,6 +337,49 @@ describe('mountScript', () => {
     expect(onLoad).not.toHaveBeenCalled();
   });
 
+  it('keeps a frame the platform drew after the final failure', async () => {
+    const render = vi.fn((container: HTMLElement) => {
+      if (!container.querySelector('iframe')) {
+        const frame = document.createElement('iframe');
+        frame.getBoundingClientRect = () => ({ height: 300 }) as DOMRect;
+        container.append(frame);
+      }
+      return () => {};
+    });
+    const { wrapper, update } = mount(
+      plan({ load: () => Promise.resolve(), render }),
+    );
+    lastObserver().enter();
+    onScreenObserver().enter();
+    await flush();
+    await vi.advanceTimersByTimeAsync(
+      RENDER_TIMEOUT_MS * RENDER_ATTEMPTS + RETRY_DELAY_MS * 3,
+    );
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(wrapper.isConnected).toBe(true);
+    expect(wrapper.querySelector('iframe')).not.toBeNull();
+    expect(skeletonOf()).toBeNull();
+    update({ width: 300 }, true);
+    expect(wrapper.style.width).toBe('300px');
+  });
+
+  it('removes a frame that was never drawn after the final failure', async () => {
+    const render = vi.fn((container: HTMLElement) => {
+      if (!container.querySelector('iframe'))
+        container.append(document.createElement('iframe'));
+      return () => {};
+    });
+    const { wrapper } = mount(plan({ load: () => Promise.resolve(), render }));
+    lastObserver().enter();
+    onScreenObserver().enter();
+    await flush();
+    await vi.advanceTimersByTimeAsync(
+      RENDER_TIMEOUT_MS * RENDER_ATTEMPTS + RETRY_DELAY_MS * 3,
+    );
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(wrapper.isConnected).toBe(false);
+  });
+
   it('counts the render timeout only while the embed is on screen', async () => {
     const render = vi.fn(() => () => {});
     mount(plan({ load: () => Promise.resolve(), render }));

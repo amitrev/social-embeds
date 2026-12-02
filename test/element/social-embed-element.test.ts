@@ -19,7 +19,7 @@ import mapsCode from '../fixtures/generic/google-maps-embed.html?raw';
 import vimeoCode from '../fixtures/vimeo/oembed.html?raw';
 import xCode from '../fixtures/x/oembed-basic.html?raw';
 import youtubeCode from '../fixtures/youtube/share.html?raw';
-import { installObserver } from '../components/helpers';
+import { installObserver, onScreenObserver } from '../components/helpers';
 import type { LoadPlatformScript } from '../loader/helpers';
 
 const loadPlatformScript = vi.hoisted(() =>
@@ -950,6 +950,41 @@ describe('<social-embed>', () => {
     await flush();
     expect(loadPlatformScript).toHaveBeenCalledOnce();
     expect(outputs(element)).toHaveLength(0);
+  });
+
+  it('keeps a post the platform drew when its render times out', async () => {
+    vi.useFakeTimers();
+    try {
+      const load = vi.fn((target: HTMLElement) => {
+        if (target.querySelector('iframe')) return;
+        const frame = document.createElement('iframe');
+        frame.getBoundingClientRect = () => ({ height: 300 }) as DOMRect;
+        target.append(frame);
+      });
+      page.twttr = {
+        widgets: { load },
+        events: { bind: () => {}, unbind: () => {} },
+      };
+      const element = create({
+        url: 'https://x.com/jack/status/20',
+        eager: '',
+      });
+      document.body.append(element);
+      const { errors } = listen(element);
+      await vi.advanceTimersByTimeAsync(0);
+      onScreenObserver().enter();
+      await vi.advanceTimersByTimeAsync(3 * 15_000 + 1000 + 2000);
+      expect(errors).toHaveBeenCalledOnce();
+      expect(outputs(element)).toHaveLength(1);
+      element.setAttribute('width', '50%');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outputs(element)).toHaveLength(1);
+      expect((outputs(element)[0] as HTMLElement).style.width).toBe('50%');
+      expect(element.querySelector('iframe')).not.toBeNull();
+      expect(load).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('removes the fallback content of embed code when the platform script fails', async () => {

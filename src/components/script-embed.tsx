@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type Driver, FinalError } from '../core/drivers';
+import { type Driver, FinalError, hasDrawnFrame } from '../core/drivers';
 import { titleFrames, titleOr } from '../core/frame-title';
 import type { ScriptPlan } from '../core/plan';
 import { screenTimer } from '../core/screen-timer';
@@ -76,7 +76,7 @@ export function ScriptEmbed({
   const container = useRef<HTMLDivElement>(null);
   const near = useNearViewport(container, lazy);
   const [rendered, setRendered] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'kept' | 'removed'>();
   const done = useRef(false);
   const callbacks = useRef({ onLoad, onError });
   useEffect(() => {
@@ -113,7 +113,7 @@ export function ScriptEmbed({
     const fail = (error: Error) => {
       done.current = true;
       screen.stop();
-      setFailed(true);
+      setFailed(hasDrawnFrame(element) ? 'kept' : 'removed');
       callbacks.current.onError?.(error);
     };
     const retryOrFail = (number: number, error: Error) => {
@@ -165,7 +165,7 @@ export function ScriptEmbed({
     };
   }, [near, driver, label]);
 
-  if (failed) return null;
+  if (failed === 'removed') return null;
   const wrapper: CSSProperties = { width, maxWidth, ...style };
   // Script-based embeds size themselves: the wrapper only limits the width.
   return (
@@ -180,6 +180,7 @@ export function ScriptEmbed({
         />
         {!hasFallback &&
           !rendered &&
+          !failed &&
           (placeholder ?? <Skeleton minHeight={minHeight} />)}
       </div>
     </div>

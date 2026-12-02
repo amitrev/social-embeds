@@ -1,4 +1,4 @@
-import { FinalError } from '../core/drivers';
+import { FinalError, hasDrawnFrame } from '../core/drivers';
 import { titleFrames, titleOr } from '../core/frame-title';
 import type { FrameLayout } from '../core/layout';
 import type { ScriptPlan } from '../core/plan';
@@ -79,7 +79,11 @@ export function mountScript(
     onLoad();
   };
   const fail = (error: Error) => {
-    cleanup();
+    if (hasDrawnFrame(container)) {
+      done = true;
+      screen?.stop();
+      show([]);
+    } else cleanup();
     onError(error);
   };
   const retryOrFail = (number: number, error: Error) => {

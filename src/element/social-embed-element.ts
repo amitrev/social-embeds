@@ -299,8 +299,12 @@ export class SocialEmbedElement extends Base {
         plan.kind === 'iframe'
           ? onError
           : (error) => {
-              // The failed embed removed its output: no output, so the same input does not remount it.
-              if (token === this.#token) this.#mounted = undefined;
+              // A failed embed that removed its output is forgotten, so the same input does not remount it.
+              if (
+                token === this.#token &&
+                this.#mounted?.wrapper.parentNode !== this
+              )
+                this.#mounted = undefined;
               onError(error);
             },
     };

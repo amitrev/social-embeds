@@ -201,6 +201,35 @@ describe('XEmbed', () => {
     expect(twttr.widgets.load).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps a post the platform drew when its render times out', async () => {
+    vi.useFakeTimers();
+    const twttr = fakeTwttr();
+    twttr.widgets.load.mockImplementation((target: HTMLElement) => {
+      if (target.querySelector('iframe')) return;
+      const frame = document.createElement('iframe');
+      frame.getBoundingClientRect = () => ({ height: 300 }) as DOMRect;
+      target.append(frame);
+    });
+    const onError = vi.fn();
+    const { container } = render(
+      <XEmbed
+        url="https://x.com/jack/status/20"
+        onError={onError}
+        lazy={false}
+      />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    onScreenObserver().enter();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3 * 15_000 + 1000 + 2000);
+    });
+    expect(onError).toHaveBeenCalledOnce();
+    expect(container.querySelector('iframe')).toBeInstanceOf(HTMLIFrameElement);
+    expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+
   it('starts the count again when the embed leaves the screen', async () => {
     vi.useFakeTimers();
     const twttr = fakeTwttr();
