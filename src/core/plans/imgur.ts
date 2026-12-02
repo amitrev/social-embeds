@@ -37,6 +37,7 @@ export function imgurPlan(
     kind: 'iframe',
     src: `https://imgur.com/${embed.id}/embed?${params.join('&')}`,
     title: 'Imgur post',
+    label: 'Imgur',
     allow: '',
     scrolling: 'no',
     ratio: { width: 1, height: 1 },

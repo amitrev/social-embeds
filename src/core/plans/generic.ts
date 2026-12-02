@@ -17,6 +17,7 @@ export function genericPlan(embed: ParsedIframe): IframePlan | PlanError {
     kind: 'iframe',
     src: checked.src,
     title: checked.title ?? 'Embedded content',
+    label: 'generic iframe',
     allow: checked.allow,
     allowFullscreen: checked.allowFullscreen,
     ...(checked.referrerPolicy

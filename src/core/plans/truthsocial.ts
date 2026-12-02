@@ -48,6 +48,7 @@ export function truthSocialPlan(embed: ParsedEmbed): Plan | PlanError {
     kind: 'iframe',
     src: `https://truthsocial.com/${user}/${embed.id}/embed`,
     title: 'Truth Social post',
+    label: 'Truth Social',
     allow: '',
     scrolling: 'no',
     ratio: { width: 1, height: 1 },

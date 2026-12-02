@@ -29,8 +29,7 @@ export function dailymotionPlan(
   if (player === undefined)
     return {
       kind: 'error',
-      message:
-        'social-embeds: a Dailymotion embed needs a Player ID: pass playerId to DailymotionEmbed',
+      message: 'social-embeds: a Dailymotion embed needs a Player ID',
     };
   if (typeof player !== 'string' || !PLAYER_ID.test(player))
     return {
@@ -50,6 +49,7 @@ export function dailymotionPlan(
       params,
     )}`,
     title: 'Dailymotion video player',
+    label: 'Dailymotion',
     allow: ALLOW,
     ratio: { width: 16, height: 9 },
     size: embed.size,

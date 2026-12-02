@@ -125,7 +125,7 @@ describe('GenericIframeEmbed', () => {
       vi.advanceTimersByTime(15_000);
     });
     expect(onError).toHaveBeenCalledWith(
-      new Error('social-embeds: Embedded content did not load'),
+      new Error('social-embeds: the generic iframe embed did not load'),
     );
   });
 
@@ -138,9 +138,7 @@ describe('GenericIframeEmbed', () => {
       vi.advanceTimersByTime(15_000);
     });
     expect(onError).toHaveBeenCalledWith(
-      new Error(
-        'social-embeds: The transition from the Late Pleistocene to the Holocene did not load',
-      ),
+      new Error('social-embeds: the generic iframe embed did not load'),
     );
   });
 
@@ -156,7 +154,7 @@ describe('GenericIframeEmbed', () => {
     expect(container.innerHTML).toBe('');
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith(
-      new Error('social-embeds: not an iframe embed code'),
+      new Error('social-embeds: not a generic iframe embed'),
     );
   });
 });

@@ -1523,6 +1523,19 @@ On the playground's `/many` page, the second embed of the same Threads post repo
 - **Cause:** `embed.js` (read 2026-12-01) gives each iframe a `data-text-app-payload-id` with the blockquote's `id`, and on every height message removes `document.getElementById` of that id (D32 kept the embed code's `id="ig-tp-{code}"` for this). Both copies of a post carry the same id. In headless Firefox the first copy's frame posted 4 heights (578, 578, 586 px): the first removed its own blockquote, a later one removed the second copy's, which was still waiting off screen with `lazy`. When the second copy came near, its container was empty and `process()` had nothing to render. Two copies that render at once, as with `lazy={false}`, both rendered.
 - **Fix:** the Threads driver adds `-{n}` to the blockquote's id, from a counter, just before it adds the class, and only when the blockquote has no class yet, so a retry keeps the id `embed.js` linked (D39). The server HTML and the plan's markup keep `ig-tp-{code}`. React and the element share the driver.
 
+## 1.0.0 (2026-12-02)
+
+### D123. What 1.0.0 promises
+
+Before 1.0.0 the public API was reviewed: the exports, props, the element's attributes and events, the parser's types and the error messages.
+
+- **Timeout errors name the platform.** Iframe embeds reported `social-embeds: {title} did not load` with the iframe's title, such as `TikTok video player` or `Spotify Embed`; for Snapchat and generic iframes that title can come from the embed code, so the post's own text ended up in the message. They now report `social-embeds: the {platform} embed did not load` or `… did not report its height`, as script embeds report `the X embed did not render`. `IframePlan` gets `label`, the platform's name; a generic iframe's is `generic iframe`.
+- **Dailymotion:** `… needs a Player ID: pass playerId to DailymotionEmbed` was wrong advice from `<SocialEmbed>` and the element, which take no Player ID. It is now `social-embeds: a Dailymotion embed needs a Player ID`.
+- **One message for a rejected generic iframe:** `GenericIframeEmbed` said `not an iframe embed code` where `genericPlan` said `not a generic iframe embed`; both now say the latter.
+- **Kept:** `ParsedEmbed.variant` stays `'sdk' | 'iframe'`, although X, Instagram, Threads and Pinterest load scripts that are not SDKs, because renaming it would break code that reads it for little gain. React's `lazy` and the element's `eager` stay inverse (D112).
+- **Semver:** the README's Compatibility section covers the exports, components, props, the element's attributes, properties and events, and the shapes of `ParsedEmbed` and `ParsedIframe`. Error messages keep the `social-embeds:` prefix but not their wording. Defaults such as titles, widths, heights and timeouts, what is recognised, and the versions of platform scripts can change in minor releases.
+- **Docs:** the README drops its notes on behaviour before 0.7.0 and 0.9.4, which the changelog keeps, and the parser types' field comments are TSDoc, so editors show them.
+
 ## Open VERIFY items
 
 | ID  | Item                                            | Milestone | Status                                          |

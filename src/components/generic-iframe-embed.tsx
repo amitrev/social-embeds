@@ -17,7 +17,7 @@ export function GenericIframeEmbed(props: GenericIframeEmbedProps) {
   const embed = useMemo(() => given ?? parseIframe(html), [given, html]);
   const plan: IframePlan | PlanError = embed
     ? genericPlan(embed)
-    : { kind: 'error', message: 'social-embeds: not an iframe embed code' };
+    : { kind: 'error', message: 'social-embeds: not a generic iframe embed' };
   useReportError(plan.kind === 'error' ? plan.message : undefined, onError);
   if (plan.kind !== 'iframe') return null;
 

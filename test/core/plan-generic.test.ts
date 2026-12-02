@@ -36,6 +36,7 @@ describe('genericPlan', () => {
       kind: 'iframe',
       src: 'https://example.com/',
       title: 'Embedded content',
+      label: 'generic iframe',
       ratio: { width: 640, height: 360 },
       maxWidth: 640,
     });
@@ -100,6 +101,7 @@ describe('genericPlan', () => {
       kind: 'iframe',
       src: 'https://example.com/',
       title: 'Chart',
+      label: 'generic iframe',
       allow: '',
       allowFullscreen: true,
       referrerPolicy: 'no-referrer',

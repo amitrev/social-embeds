@@ -7,6 +7,7 @@ export function giphyPlan(embed: ParsedEmbed): Plan | PlanError {
     kind: 'iframe',
     src: `https://giphy.com/embed/${embed.id}`,
     title: 'Giphy GIF',
+    label: 'Giphy',
     allow: 'fullscreen',
     ratio: { width: 1, height: 1 },
     size: embed.size,

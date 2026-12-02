@@ -34,6 +34,7 @@ export function blueskyPlan(
       typeof mode === 'string' ? [['colorMode', mode]] : undefined,
     )}`,
     title: 'Bluesky post',
+    label: 'Bluesky',
     allow: '',
     scrolling: 'no',
     ratio: { width: 1, height: 1 },

@@ -68,7 +68,7 @@ export function mountIframe(
       if (reported) return;
       stopWatching();
       layer.remove();
-      onError(new Error(`social-embeds: ${plan.title} ${failure}`));
+      onError(new Error(`social-embeds: the ${plan.label} embed ${failure}`));
     }, FRAME_TIMEOUT_MS);
   };
 

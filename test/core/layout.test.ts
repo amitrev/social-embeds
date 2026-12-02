@@ -8,6 +8,7 @@ const plan = (extra: Partial<IframePlan> = {}): IframePlan => ({
   kind: 'iframe',
   src: 'https://example.com/embed',
   title: 'Example',
+  label: 'Example',
   allow: '',
   ratio: { width: 16, height: 9 },
   ...extra,

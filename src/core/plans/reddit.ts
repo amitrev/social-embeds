@@ -59,6 +59,7 @@ export function redditPlan(
     kind: 'iframe',
     src: `https://embed.reddit.com${path}${query([['embed', true]], Object.entries(embed.options), fromProps)}`,
     title: 'Reddit post',
+    label: 'Reddit',
     allow: ALLOW,
     sandbox: SANDBOX,
     scrolling: 'no',

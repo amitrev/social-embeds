@@ -87,6 +87,7 @@ export function youtubePlan(
       params,
     )}`,
     title: 'YouTube video player',
+    label: 'YouTube',
     allow: ALLOW,
     referrerPolicy: 'strict-origin-when-cross-origin',
     // Shorts are vertical; a Shorts URL is the only input that says so.

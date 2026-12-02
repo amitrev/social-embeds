@@ -53,6 +53,7 @@ export function stravaPlan(
     kind: 'iframe',
     src: `https://strava-embeds.com/${embed.id}${query}${fragment}`,
     title: route ? 'Strava route' : 'Strava activity',
+    label: 'Strava',
     allow: '',
     scrolling: 'no',
     ratio: { width: 1, height: 1 },

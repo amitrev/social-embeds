@@ -79,7 +79,7 @@ When `html` is neither a platform's embed code nor a [generic iframe](#generic-i
 
 An unsupported URL never reaches `fallback`: nothing is rendered and `onError` names the URL.
 
-Before 0.7.0, iframe code that no platform claimed reached `fallback`. It now renders as a generic iframe. Non-iframe code, and iframes that are rejected, still reach `fallback`.
+Iframe code that no platform claims renders as a [generic iframe](#generic-iframe-embeds). Non-iframe code, and iframes that are rejected, reach `fallback`.
 
 #### Only the platforms you use
 
@@ -115,8 +115,6 @@ JavaScript added to a page in a Next.js 16 production build, gzipped:
 | the same five and `genericIframe`                 | 14 KB     | 15 KB   |
 | every platform (`<SocialEmbed>`)                  | 27 KB     | 27 KB   |
 
-Before 0.9.4, Next.js kept every platform in a `createSocialEmbed` component as well: about 17 KB for `youtube` alone.
-
 - **A fixed list:** the list is set when the app is built, not per page, and a platform that is not in it is never recognised. If embed code comes from a CMS where editors can paste any platform, list every platform they use, add `genericIframe` and handle the rest with `fallback`, or use `<SocialEmbed>`. No list is chosen per page at runtime; in Next.js, see [Embed code from a CMS](#embed-code-from-a-cms) for two ways to load less.
 - **Names:** each platform is exported under its id, as in `embed.platform`: `x`, `instagram`, `threads`, `facebook`, `tiktok`, `youtube`, `telegram`, `snapchat`, `linkedin`, `reddit`, `pinterest`, `spotify`, `vimeo`, `twitch`, `dailymotion`, `bluesky`, `soundcloud`, `applemusic`, `applepodcasts`, `tumblr`, `kick`, `giphy`, `truthsocial`, `imgur`, `tenor`, `streamable`, `strava`, `flickr` and `rumble`. `genericIframe` adds [generic iframe embeds](#generic-iframe-embeds). The order of the list does not matter.
 - **The same component:** it takes the same props and renders exactly what `<SocialEmbed>` renders for the platforms it knows. Embed code of another platform goes to `fallback`, or to `onError` as `social-embeds: unrecognised embed code`; a URL of another platform is reported as `social-embeds: not a supported post URL: …`. A frame that a named platform serves never renders as a generic iframe, even when that platform is not in the list.
@@ -126,7 +124,7 @@ Before 0.9.4, Next.js kept every platform in a `createSocialEmbed` component as 
 
 Each platform component takes a `url`, or an `embed` already parsed by [`social-embeds/parser`](#parser), plus the shared props and its own option props. Option props override options from the embed code.
 
-A platform component bundles only its own platform's parser: in a Next.js 16 production build, under Turbopack or webpack, one component adds about 3 to 5.5 KB gzipped to a page (`FacebookEmbed` about 7 KB), against about 27 KB for `<SocialEmbed>`, which recognises every platform. Before 0.9.4, under Turbopack each component added at least 15 KB. A URL of another platform is reported as `social-embeds: not a {Platform} post URL: …`, and an `embed` of another platform as `social-embeds: expected a {Platform} embed, got {id}`.
+A platform component bundles only its own platform's parser: in a Next.js 16 production build, under Turbopack or webpack, one component adds about 3 to 5.5 KB gzipped to a page (`FacebookEmbed` about 7 KB), against about 27 KB for `<SocialEmbed>`, which recognises every platform. A URL of another platform is reported as `social-embeds: not a {Platform} post URL: …`, and an `embed` of another platform as `social-embeds: expected a {Platform} embed, got {id}`.
 
 ```tsx
 import {
@@ -605,7 +603,7 @@ Embed code that no platform claims, but that holds one iframe, renders as a resp
 - **`sandbox`** keeps only the spec's keywords.
 - **Size**, from the first source that has one: the iframe's `width` and `height` attributes; then `px` values in its inline `style`, as Bandcamp's code has them; then the padding-bottom ratio of one wrapper, as Loom's code has it. A numeric `width` and `height` give a box of that ratio, at most that wide. A numeric `height` with a percentage or no `width` gives full width at that height. A numeric `width` alone gives 16:9, at most that wide. No size gives 16:9.
 - **Title:** the code's `title`, else `Embedded content`.
-- **Loading** is as for other iframe embeds: created near the viewport, a placeholder until `load`, and after 15 s without a `load`, `onError` reports `social-embeds: {title} did not load`.
+- **Loading** is as for other iframe embeds: created near the viewport, a placeholder until `load`, and after 15 s without a `load`, `onError` reports `social-embeds: the generic iframe embed did not load`.
 - **No height messages.** Chart embeds that resize themselves (Datawrapper, Flourish, Infogram) keep the height in their code.
 
 ```tsx
@@ -621,8 +619,6 @@ embed && <GenericIframeEmbed embed={embed} />;
 
 `GenericIframeEmbed` takes the [shared props](#shared-props) and no `url`.
 
-**Behaviour change in 0.7.0:** iframe code that `<SocialEmbed>` used to hand to `fallback`, and that `<social-embed>` answered with an `error` event, now renders. Non-iframe code and rejected iframes still reach `fallback` or `error`.
-
 ### Not supported
 
 - Redirecting short links: `fb.watch/…`, Facebook share links (`/share/p/…`, `/share/v/…`), `vm.tiktok.com/…`, `vt.tiktok.com/…`, `redd.it/…`, Reddit share links (`/r/{sub}/s/…`), `pin.it/…`, `lnkd.in/…`, `t.snapchat.com/…`, `spotify.link/…`, `spotify.app.link/…`, `on.soundcloud.com/…` and `gph.is/…`. A redirect cannot be followed without a network request, and the package makes none. `matchUrl` returns `null`.
@@ -636,7 +632,7 @@ embed && <GenericIframeEmbed embed={embed} />;
 ```html
 <script
   type="module"
-  src="https://cdn.jsdelivr.net/npm/social-embeds@0.8.0/dist/element.js"
+  src="https://cdn.jsdelivr.net/npm/social-embeds@1.0.0/dist/element.js"
   integrity="sha384-…"
   crossorigin="anonymous"
 ></script>
@@ -734,7 +730,7 @@ export function Embed({ html }: { html: string }) {
 
 Client navigation needs nothing extra: each platform script loads once per page, and an embed that mounts after navigation renders without loading it again. With `lazy` (the default), a page with five embeds loads no platform script until the first embed comes near the viewport, and each embed then renders only when it comes near.
 
-In a Next.js 16 production build, with Turbopack (the default) or webpack, a platform component adds about 3 to 5.5 KB gzipped to a page (`FacebookEmbed` about 7 KB), a [`createSocialEmbed`](#only-the-platforms-you-use) component with five platforms about 12 to 13 KB, and `<SocialEmbed>` about 27 KB. Before 0.9.4, any one component added at least 15 KB under Turbopack. When a page's embed code comes from a CMS and can be any platform, `<SocialEmbed>` is the component that recognises all of them; see [Embed code from a CMS](#embed-code-from-a-cms) for loading less of it.
+In a Next.js 16 production build, with Turbopack (the default) or webpack, a platform component adds about 3 to 5.5 KB gzipped to a page (`FacebookEmbed` about 7 KB), a [`createSocialEmbed`](#only-the-platforms-you-use) component with five platforms about 12 to 13 KB, and `<SocialEmbed>` about 27 KB. When a page's embed code comes from a CMS and can be any platform, `<SocialEmbed>` is the component that recognises all of them; see [Embed code from a CMS](#embed-code-from-a-cms) for loading less of it.
 
 ### Embed code from a CMS
 
@@ -819,6 +815,19 @@ The host does nothing to make embeds responsive:
 - **Telegram and Reddit** get a wrapper of `width: 100%` and `max-width: {maxWidth}px` whose height follows the height the frame reports.
 - **LinkedIn** and **Spotify** have a fixed height (see [LinkedIn](#linkedin) and [Spotify](#spotify)).
 - **Pinterest** pins have a fixed width; the wrapper's `max-width` defaults to it.
+
+## Compatibility
+
+From 1.0.0 the package follows [semantic versioning](https://semver.org). A major release is needed to remove or rename an export, a component, a prop, or an element attribute, property or event; to change what one of them means; or to change the shape of `ParsedEmbed` or `ParsedIframe` in a way that breaks code reading it.
+
+These can change in a minor or patch release:
+
+- **Error messages:** every message starts with `social-embeds:`; the wording after it can change. Match on the prefix, not on the text.
+- **Defaults:** iframe titles, maximum widths, starting heights, placeholders and timeouts.
+- **What is recognised:** platforms, embed code variants and URL shapes are added as platforms change their code. Input that renders keeps rendering, unless the platform stops serving it.
+- **Platform scripts:** the version of a script the package loads, such as Facebook's SDK, follows the platform.
+
+The package supports React 19, and Node.js 22 or later for server rendering and for `social-embeds/parser`.
 
 ## License
 

@@ -23,6 +23,7 @@ export function linkedinPlan(
     kind: 'iframe',
     src: `https://www.linkedin.com/embed/feed/update/${embed.id}${query(params)}`,
     title: 'LinkedIn post',
+    label: 'LinkedIn',
     allow: '',
     ratio: { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT },
     height: embed.size?.height ?? DEFAULT_HEIGHT,

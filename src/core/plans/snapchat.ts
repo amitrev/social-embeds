@@ -11,6 +11,7 @@ export function snapchatPlan(embed: ParsedEmbed): Plan | PlanError {
     kind: 'iframe',
     src: `${embed.url}/embed`,
     title: typeof title === 'string' && title !== '' ? title : 'Snapchat',
+    label: 'Snapchat',
     allow: ALLOW,
     scrolling: 'no',
     ratio: { width: 416, height: 692 },

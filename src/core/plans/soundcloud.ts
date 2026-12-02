@@ -54,6 +54,7 @@ export function soundcloudPlan(
       fromOptions,
     )}`,
     title: 'SoundCloud player',
+    label: 'SoundCloud',
     allow: ALLOW,
     scrolling: 'no',
     ratio: { width: 16, height: 9 },

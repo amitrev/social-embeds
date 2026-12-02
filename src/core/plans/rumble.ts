@@ -14,6 +14,7 @@ export function rumblePlan(embed: ParsedEmbed): Plan | PlanError {
     kind: 'iframe',
     src: `https://rumble.com/embed/${embed.id}/${query(pub)}`,
     title: 'Rumble video',
+    label: 'Rumble',
     allow: 'fullscreen',
     ratio: { width: 16, height: 9 },
     size: embed.size,

@@ -40,6 +40,7 @@ function sizedFrame(props: Partial<Parameters<typeof IframeEmbed>[0]> = {}) {
     <IframeEmbed
       src="https://t.me/telegram/83?embed=1"
       title="Telegram post"
+      label="Telegram"
       allow=""
       ratio={{ width: 1, height: 1 }}
       messageHeight={telegramHeight}
@@ -143,7 +144,7 @@ describe('IframeEmbed sized by messages', () => {
       vi.advanceTimersByTime(15_000);
     });
     expect(onError).toHaveBeenCalledWith(
-      new Error('social-embeds: Telegram post did not report its height'),
+      new Error('social-embeds: the Telegram embed did not report its height'),
     );
     expect(() => getByTestId('placeholder')).toThrow();
   });
@@ -163,7 +164,7 @@ describe('IframeEmbed sized by messages', () => {
       vi.advanceTimersByTime(15_000);
     });
     expect(onError).toHaveBeenCalledWith(
-      new Error('social-embeds: Telegram post did not report its height'),
+      new Error('social-embeds: the Telegram embed did not report its height'),
     );
   });
 
@@ -266,6 +267,7 @@ describe('IframeEmbed sized by its aspect ratio', () => {
       <IframeEmbed
         src="https://www.tiktok.com/player/v1/7704834703446117662"
         title="TikTok video"
+        label="TikTok"
         allow=""
         ratio={{ width: 9, height: 16 }}
         {...props}
@@ -288,7 +290,7 @@ describe('IframeEmbed sized by its aspect ratio', () => {
       vi.advanceTimersByTime(15_000);
     });
     expect(onError).toHaveBeenCalledWith(
-      new Error('social-embeds: TikTok video did not load'),
+      new Error('social-embeds: the TikTok embed did not load'),
     );
     expect(() => getByTestId('placeholder')).toThrow();
   });
@@ -345,6 +347,7 @@ describe('IframeEmbed with the page host in its src', () => {
       <IframeEmbed
         src="https://player.twitch.tv/?channel=twitch"
         title="Twitch"
+        label="Twitch"
         allow=""
         ratio={{ width: 16, height: 9 }}
         clientSrc={withParent}
@@ -361,6 +364,7 @@ describe('IframeEmbed with the page host in its src', () => {
       <IframeEmbed
         src="https://clips.twitch.tv/embed"
         title="Twitch"
+        label="Twitch"
         allow=""
         ratio={{ width: 16, height: 9 }}
         clientSrc={withParent}
@@ -378,6 +382,7 @@ describe('IframeEmbed with the page host in its src', () => {
       <IframeEmbed
         src="https://player.twitch.tv/?channel=twitch"
         title="Twitch"
+        label="Twitch"
         allow=""
         ratio={{ width: 16, height: 9 }}
         clientSrc={withParent}
@@ -397,6 +402,7 @@ describe('IframeEmbed with its size in the src', () => {
       <IframeEmbed
         src={SRC}
         title="Flickr photo"
+        label="Flickr"
         allow=""
         ratio={{ width: 4, height: 3 }}
         sizeInSrc={sizing(props.src ?? SRC, props.size)}
@@ -584,7 +590,7 @@ describe('IframeEmbed with its size in the src', () => {
       vi.advanceTimersByTime(15_000);
     });
     expect(onError).toHaveBeenCalledWith(
-      new Error('social-embeds: Flickr photo did not load'),
+      new Error('social-embeds: the Flickr embed did not load'),
     );
   });
 });
@@ -598,6 +604,7 @@ describe('IframeEmbed with a new src', () => {
       <IframeEmbed
         src={FIRST}
         title="TikTok video"
+        label="TikTok"
         allow=""
         ratio={{ width: 9, height: 16 }}
         lazy={false}
@@ -652,7 +659,7 @@ describe('IframeEmbed with a new src', () => {
     });
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith(
-      new Error('social-embeds: TikTok video did not load'),
+      new Error('social-embeds: the TikTok embed did not load'),
     );
   });
 
@@ -701,6 +708,7 @@ describe('IframeEmbed with a new src', () => {
       <IframeEmbed
         src={src}
         title="Flickr photo"
+        label="Flickr"
         allow=""
         ratio={{ width: 4, height: 3 }}
         sizeInSrc={sizing(src)}

@@ -18,6 +18,8 @@ export type { MessageHeight };
 type IframeEmbedProps = FrameProps & {
   src: string;
   title: string;
+  /** The platform's name in error messages. */
+  label: string;
   allow: string;
   allowFullscreen?: boolean;
   referrerPolicy?: Exclude<ReferrerPolicy, ''>;
@@ -94,6 +96,7 @@ export function IframeEmbed(props: IframeEmbedProps) {
 function Frame({
   src,
   title,
+  label,
   allow,
   allowFullscreen = true,
   referrerPolicy,
@@ -177,13 +180,13 @@ function Frame({
       if (reported.current) return;
       setLoaded(true);
       callbacks.current.onError?.(
-        new Error(`social-embeds: ${title} ${failure}`),
+        new Error(`social-embeds: the ${label} embed ${failure}`),
       );
     }, FRAME_TIMEOUT_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [near, counting, messageHeight, title]);
+  }, [near, counting, messageHeight, label]);
 
   const wrapper: CSSProperties = {
     ...frameStyle(
@@ -191,6 +194,7 @@ function Frame({
         kind: 'iframe',
         src,
         title,
+        label,
         allow,
         ratio,
         size,

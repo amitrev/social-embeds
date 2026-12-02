@@ -31,11 +31,16 @@ export type Platform =
 
 export type ParsedEmbed = {
   platform: Platform;
-  kind: 'post' | 'video'; // Facebook, Snapchat and Spotify have both; others are fixed
-  url: string; // canonical post URL
+  /** Facebook, Snapchat and Spotify have both; the other platforms have one. */
+  kind: 'post' | 'video';
+  /** The canonical post URL. */
+  url: string;
   id: string;
+  /** `sdk`: the platform's script renders it; `iframe`: the package builds the iframe. */
   variant: 'sdk' | 'iframe';
   options: Record<string, string | number | boolean>;
+  /** Pixels, from embed code. */
   size?: { width?: number; height?: number };
-  fallbackHtml?: string; // whitelisted blockquote inner content for SSR; only from html input
+  /** The blockquote's content, rebuilt from a whitelist; only from embed code. */
+  fallbackHtml?: string;
 };

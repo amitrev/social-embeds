@@ -61,6 +61,7 @@ export function facebookVideoPlan(embed: ParsedEmbed): IframePlan {
     kind: 'iframe',
     src: `https://www.facebook.com/plugins/video.php${query([['href', embed.url]], params)}`,
     title: 'Facebook video player',
+    label: 'Facebook',
     allow: ALLOW,
     scrolling: 'no',
     ratio: { width: 16, height: 9 },
