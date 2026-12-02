@@ -133,6 +133,17 @@ export const instagramDriver: Driver = {
   },
 };
 
+let threadsIds = 0;
+
+// embed.js removes the element with the blockquote's id on every height message, so another
+// copy of the post must not share it (docs/decisions.md D122). Set before embed.js links it.
+function ownId(container: HTMLElement): void {
+  const blockquote = container.querySelector('blockquote');
+  if (!blockquote?.id || blockquote.hasAttribute('class')) return;
+  threadsIds += 1;
+  blockquote.id = `${blockquote.id}-${String(threadsIds)}`;
+}
+
 export const threadsDriver: Driver = {
   load: () => loadThreads(),
   render(container, done) {
@@ -145,6 +156,7 @@ export const threadsDriver: Driver = {
         element.querySelector('blockquote') === null,
       done,
     );
+    ownId(container);
     reveal(container, 'text-post-media');
     processEmbeds();
     return stop;
