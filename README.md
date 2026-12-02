@@ -355,7 +355,7 @@ Instagram's and Threads' script scans only the document, so their embeds cannot 
 
 The scripts the package adds carry the nonce of the page's first `<script nonce>`, so a nonce-based Content Security Policy needs no `'strict-dynamic'` for them.
 
-When a script-based embed fails for good, its placeholder goes, as an iframe's does: a URL leaves a "View this post on {Platform}" link to the post, and embed code keeps its fallback content. A platform `<script>` tag already in the page whose platform never appears, such as one written through `innerHTML` or `dangerouslySetInnerHTML` (those never run), holds an embed back for at most 3 s after the page's `load` event; the package then adds its own tag.
+When a script-based embed fails for good (its script did not load, or the post did not render after three attempts), the embed is removed: nothing stays in the page, neither embed code's fallback content nor a link. `onError`, or the element's `error` event, is the place to show something instead or to remove the host's own wrapper. A platform `<script>` tag already in the page whose platform never appears, such as one written through `innerHTML` or `dangerouslySetInnerHTML` (those never run), holds an embed back for at most 3 s after the page's `load` event; the package then adds its own tag.
 
 ### Iframe titles
 

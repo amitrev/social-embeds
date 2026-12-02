@@ -2,7 +2,6 @@ import { FinalError } from '../core/drivers';
 import { titleFrames, titleOr } from '../core/frame-title';
 import type { FrameLayout } from '../core/layout';
 import type { ScriptPlan } from '../core/plan';
-import { postLinkText, postUrl } from '../core/post-link';
 import {
   RENDER_ATTEMPTS,
   RENDER_TIMEOUT_MS,
@@ -43,7 +42,6 @@ export function mountScript(
   const container = document.createElement('div');
   container.innerHTML = plan.markup;
   box.append(container);
-  const href = postUrl(container);
   let shown: readonly Node[] = plan.hasFallback
     ? []
     : placeholder.length > 0
@@ -78,13 +76,7 @@ export function mountScript(
     onLoad();
   };
   const fail = (error: Error) => {
-    if (plan.hasFallback || href === undefined) show([]);
-    else {
-      const link = document.createElement('a');
-      link.setAttribute('href', href);
-      link.textContent = postLinkText(label);
-      show([link]);
-    }
+    cleanup();
     onError(error);
   };
   const retryOrFail = (number: number, error: Error) => {
@@ -147,6 +139,7 @@ export function mountScript(
     wrapper,
     cleanup,
     update(layout, eager, iframeTitle) {
+      if (cancelled) return;
       style(layout);
       untitle();
       untitle = titleFrames(container, titleOr(iframeTitle, plan.title));

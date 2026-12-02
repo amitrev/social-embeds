@@ -252,7 +252,7 @@ describe('mountScript', () => {
     expect(skeletonOf()).toBeNull();
   });
 
-  it('replaces the placeholder with a link to the post after the final failure', async () => {
+  it('removes the wrapper and its placeholder after the final failure', async () => {
     const marker = document.createElement('span');
     const { wrapper } = mount(
       plan(
@@ -267,16 +267,11 @@ describe('mountScript', () => {
     lastObserver().enter();
     await flush();
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(host.contains(marker)).toBe(false);
-    const box = wrapper.firstElementChild;
-    expect(box?.children).toHaveLength(2);
-    const link = box?.lastElementChild;
-    expect(link?.outerHTML).toBe(
-      '<a href="https://x.com/jack/status/20">View this post on X</a>',
-    );
+    expect(wrapper.isConnected).toBe(false);
+    expect(host.childNodes).toHaveLength(0);
   });
 
-  it('keeps fallback content and adds no link after the final failure', async () => {
+  it('removes fallback content after the final failure', async () => {
     const { wrapper } = mount(
       plan(
         { load: () => Promise.reject(new Error('blocked')), render: vi.fn() },
@@ -290,11 +285,28 @@ describe('mountScript', () => {
     lastObserver().enter();
     await flush();
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(wrapper.firstElementChild?.children).toHaveLength(1);
-    expect(wrapper.textContent).toBe('postdate');
+    expect(wrapper.isConnected).toBe(false);
+    expect(host.childNodes).toHaveLength(0);
   });
 
-  it('drops the link when a render signal arrives after the final failure', async () => {
+  it('keeps a failed embed removed when update runs', async () => {
+    const { wrapper, update } = mount(
+      plan({
+        load: () => Promise.reject(new Error('blocked')),
+        render: vi.fn(),
+      }),
+    );
+    lastObserver().enter();
+    await flush();
+    expect(() => {
+      update({ width: 300 }, true, 'Post');
+    }).not.toThrow();
+    expect(wrapper.isConnected).toBe(false);
+    expect(wrapper.style.width).toBe('100%');
+    expect(host.childNodes).toHaveLength(0);
+  });
+
+  it('ignores a render signal after the final failure', async () => {
     let late: (() => void) | undefined;
     const render = vi.fn((_: HTMLElement, done: () => void) => {
       late ??= done;
@@ -312,10 +324,10 @@ describe('mountScript', () => {
       RENDER_TIMEOUT_MS * RENDER_ATTEMPTS + RETRY_DELAY_MS * 3,
     );
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(host.textContent).toBe('View this post on X');
+    expect(host.childNodes).toHaveLength(0);
     late?.();
-    expect(host.textContent).toBe('');
-    expect(onLoad).toHaveBeenCalledTimes(1);
+    expect(host.childNodes).toHaveLength(0);
+    expect(onLoad).not.toHaveBeenCalled();
   });
 
   it('counts a late signal from an earlier attempt', async () => {
