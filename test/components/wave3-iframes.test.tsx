@@ -272,9 +272,7 @@ describe('DailymotionEmbed', () => {
     );
     expect(container.innerHTML).toBe('');
     expect(onError).toHaveBeenCalledWith(
-      new Error(
-        'social-embeds: a Dailymotion embed needs a Player ID: pass playerId to DailymotionEmbed',
-      ),
+      new Error('social-embeds: a Dailymotion embed needs a Player ID'),
     );
   });
 

@@ -514,9 +514,7 @@ describe('SocialEmbed with Dailymotion', () => {
     );
     expect(container.innerHTML).toBe('');
     expect(onError).toHaveBeenCalledWith(
-      new Error(
-        'social-embeds: a Dailymotion embed needs a Player ID: pass playerId to DailymotionEmbed',
-      ),
+      new Error('social-embeds: a Dailymotion embed needs a Player ID'),
     );
   });
 
@@ -535,9 +533,7 @@ describe('SocialEmbed with Dailymotion', () => {
     expect(fallback).not.toHaveBeenCalled();
     expect(container.innerHTML).toBe('');
     expect(onError).toHaveBeenCalledWith(
-      new Error(
-        'social-embeds: a Dailymotion embed needs a Player ID: pass playerId to DailymotionEmbed',
-      ),
+      new Error('social-embeds: a Dailymotion embed needs a Player ID'),
     );
   });
 });

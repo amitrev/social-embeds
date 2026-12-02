@@ -63,10 +63,13 @@ export type ParsedIframe = {
   allow: string;
   allowFullscreen: boolean;
   referrerPolicy?: (typeof REFERRER_POLICIES)[number];
-  sandbox?: string; // '' still sandboxes the frame fully
+  /** `''` still sandboxes the frame fully. */
+  sandbox?: string;
   scrolling?: 'no';
-  size: { width?: number; height?: number }; // px
-  ratio?: { width: number; height: number }; // a wrapper's padding-bottom, read only without a size
+  /** Pixels. */
+  size: { width?: number; height?: number };
+  /** From a wrapper's `padding-bottom`; read only when the code has no size. */
+  ratio?: { width: number; height: number };
 };
 
 type Unchecked = { readonly [K in keyof ParsedIframe]?: unknown };

@@ -7,6 +7,7 @@ export function tenorPlan(embed: ParsedEmbed): Plan | PlanError {
     kind: 'iframe',
     src: `https://tenor.com/embed/${embed.id}`,
     title: 'Tenor GIF',
+    label: 'Tenor',
     allow: 'fullscreen',
     ratio: { width: 133, height: 100 },
     size: embed.size,

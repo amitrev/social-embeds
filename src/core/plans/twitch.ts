@@ -45,6 +45,7 @@ export function twitchPlan(
     kind: 'iframe',
     src: `${base}${query([content], optionsWithout(embed.options, RESERVED), params)}`,
     title: 'Twitch player',
+    label: 'Twitch',
     allow: '',
     ratio: { width: 16, height: 9 },
     size: embed.size,

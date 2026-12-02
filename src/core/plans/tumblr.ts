@@ -28,6 +28,7 @@ export function tumblrPlan(embed: ParsedEmbed): Plan | PlanError {
     kind: 'iframe',
     src: `https://embed.tumblr.com/embed/post/${blog}/${embed.id}/v2`,
     title: 'Tumblr post',
+    label: 'Tumblr',
     allow: '',
     scrolling: 'no',
     ratio: { width: 1, height: 1 },

@@ -1269,6 +1269,7 @@ A script embed whose script never loaded or never rendered the post kept its ske
 After the final failure the placeholder goes, as for iframes (D91). URL input gets a link, "View this post on {Platform}", to the verified URL read from the markup before the script runs (`src/core/post-link.ts`). Embed code keeps its fallback content. A render signal that arrives later removes the link. React and the element behave the same, and the parity test compares 23 failure cases.
 
 - **Not in the plan markup:** visible link text there would show while the post loads, against D34.
+- **1.0.0:** replaced by D124: a script embed that fails for good renders nothing.
 
 ### D107. The element's children and the `html` attribute
 
@@ -1461,6 +1462,7 @@ Lighthouse's and axe's `frame-title` audit failed on a woman.bg page with an Ins
 - **Fix:** `titleFrames` gives each iframe under a script embed's container that has no title, or only whitespace, the plan's `title` (`Instagram post`, `Threads post`, `X post`, `Facebook post`, `Facebook video`, `Pinterest pin`). A `MutationObserver` on the container keeps doing so for iframes added or replaced later, from mount to unmount, apart from the driver's render watch: it does not wait for the embed to come near, and it keeps running after `onLoad` and across `<Activity>`. A title the script or the host set is never replaced; a title the package set is replaced when `iframeTitle` changes.
 - **Override:** `iframeTitle` sets the title on every embed, and a blank one keeps the default, since an empty `title` fails the audit too: on the package's own iframe, where the plan's title stays in error messages, and on a script's iframe that has none. `<SocialEmbed>` also takes a function of the platform id, `'iframe'` for a generic iframe, so one prop can localise every platform. The element's `iframe-title` attribute does the same and retitles in place.
 - **Checked:** axe-core 4.14 `frame-title` on `/eager` (5 script embeds, `lazy` off) and on `/many` after scrolling (38 visible iframes, Instagram, X and TikTok among them): no violations.
+- **Firefox:** in headless Firefox 161 on 2026-12-01, against a production build of the playground at 0.10.0, Instagram's and Threads' iframes got `Instagram post` and `Threads post`, X's kept `X Post` and Facebook's kept `fb:post Facebook Social Plugin` and `fb:video Facebook Social Plugin`. With strict tracking protection, the Threads frame that rendered was titled too.
 - **What it costs:** `social-embeds/element` grows by about 0.24 KB gzipped.
 
 ## Height timeout on screen (2026-12-01, after 0.9.5)
@@ -1481,6 +1483,11 @@ For frames sized by messages, the 15 s now run only while the frame's box inters
 Measured with rolldown from `dist`, minified, gzipped, React external: `BlueskyEmbed` 4.26 to 4.43 KB, `TumblrEmbed` 2.96 to 3.13 KB, `TelegramEmbed` 3.14 to 3.32 KB, `YouTubeEmbed` 3.85 to 3.90 KB, `TikTokEmbed` 3.12 to 3.17 KB, `<SocialEmbed>` 26.88 to 27.03 KB, `social-embeds/element` 26.94 to 27.11 KB.
 
 Checked in headless Chrome 158 against the playground: on `/tumblr` at 813 px the pushed frame reported no error in 20 s, then took 1693 px when scrolled to. `/bluesky` frames took 949 px. In a minimized window `/tumblr` reported no error in 20 s. On `/element` the Bluesky and Tumblr URL samples fired `load` at 949 and 1693 px.
+
+Checked in headless Firefox 161 on 2026-12-01, against a production build of the playground at 0.10.0, with a new profile. Each screen of `/element` stayed in view for 3 s, then each embed still waiting was kept on screen for 18 s:
+
+- **Standard tracking protection:** 48 of the 51 embeds fired `load`, Bluesky at 949 px and Tumblr at 1693 px; the other 3 are the samples meant to fail (Dailymotion without a Player ID, Bluesky's handle URL, Rumble's page URL). On `/many` the only error was the second copy of one Threads post (D122).
+- **Strict tracking protection**, after 45 s for the block lists to download: 33 of 51 fired `load`, and none was left waiting. The two Reddit frames were still waiting after the fast pass, then reported `did not report its height` after 18 s on screen. TikTok, Snapchat and LinkedIn reported `did not load` (D91). X's `widgets.js` and Instagram's `embed.js` reported `did not initialise`, and Facebook's SDK `could not load`.
 
 - **Not covered:** a page that stops painting while it reports `visible`, as the hidden pane does; nothing on the page can tell.
 - **Reddit's other timeouts:** in headless Chrome `embed.reddit.com` answered every frame with HTTP 403, so no height came. Headful Chrome got 200. The package cannot change that.
@@ -1516,6 +1523,32 @@ On the playground's `/many` page, the second embed of the same Threads post repo
 
 - **Cause:** `embed.js` (read 2026-12-01) gives each iframe a `data-text-app-payload-id` with the blockquote's `id`, and on every height message removes `document.getElementById` of that id (D32 kept the embed code's `id="ig-tp-{code}"` for this). Both copies of a post carry the same id. In headless Firefox the first copy's frame posted 4 heights (578, 578, 586 px): the first removed its own blockquote, a later one removed the second copy's, which was still waiting off screen with `lazy`. When the second copy came near, its container was empty and `process()` had nothing to render. Two copies that render at once, as with `lazy={false}`, both rendered.
 - **Fix:** the Threads driver adds `-{n}` to the blockquote's id, from a counter, just before it adds the class, and only when the blockquote has no class yet, so a retry keeps the id `embed.js` linked (D39). The server HTML and the plan's markup keep `ig-tp-{code}`. React and the element share the driver.
+
+## 1.0.0 (2026-12-02)
+
+### D123. What 1.0.0 promises
+
+Before 1.0.0 the public API was reviewed: the exports, props, the element's attributes and events, the parser's types and the error messages.
+
+- **Timeout errors name the platform.** Iframe embeds reported `social-embeds: {title} did not load` with the iframe's title, such as `TikTok video player` or `Spotify Embed`; for Snapchat and generic iframes that title can come from the embed code, so the post's own text ended up in the message. They now report `social-embeds: the {platform} embed did not load` or `… did not report its height`, as script embeds report `the X embed did not render`. `IframePlan` gets `label`, the platform's name; a generic iframe's is `generic iframe`.
+- **Dailymotion:** `… needs a Player ID: pass playerId to DailymotionEmbed` was wrong advice from `<SocialEmbed>` and the element, which take no Player ID. It is now `social-embeds: a Dailymotion embed needs a Player ID`.
+- **One message for a rejected generic iframe:** `GenericIframeEmbed` said `not an iframe embed code` where `genericPlan` said `not a generic iframe embed`; both now say the latter.
+- **Kept:** `ParsedEmbed.variant` stays `'sdk' | 'iframe'`, although X, Instagram, Threads and Pinterest load scripts that are not SDKs, because renaming it would break code that reads it for little gain. React's `lazy` and the element's `eager` stay inverse (D112).
+- **Semver:** the README's Compatibility section covers the exports, components, props, the element's attributes, properties and events, and the shapes of `ParsedEmbed` and `ParsedIframe`. Error messages keep the `social-embeds:` prefix but not their wording. Defaults such as titles, widths, heights and timeouts, what is recognised, and the versions of platform scripts can change in minor releases.
+- **Docs:** the README drops its notes on behaviour before 0.7.0 and 0.9.4, which the changelog keeps, and the parser types' field comments are TSDoc, so editors show them.
+
+### D124. A failed script embed renders nothing
+
+On woman.bg on 2026-12-02, Instagram answered `embed.js` for one browser session with a 302 to `/accounts/login/` (`is_from_rle`, likely a rate limit; the same happened on localhost on 2026-11-23). The browser fired `error`, the loader gave up after its attempts, and D106 kept the embed code's fallback content, so the article showed "View this post on Instagram", the caption and "A post shared by …" as a broken block. A reload a minute later rendered all three posts.
+
+- **Rule:** once a script embed (X, Instagram, Threads, Facebook, Pinterest) fails for good, the package removes it: `ScriptEmbed` returns `null`, and `mountScript` runs its cleanup, which removes the wrapper. Failing for good is what D106 counted: the script did not load, all render attempts timed out, or `render` threw a `FinalError`. This replaces D106's "View this post on {Platform}" link for URL input and its kept fallback content for embed code, and `src/core/post-link.ts` is gone.
+- **`onError`** still fires once with the same message; the element's `error` event too. A host that wants a link, or wants to drop its own wrapper and margin, does it there.
+- **Late signals:** a render signal after the final failure is now ignored and `onLoad` does not fire, since nothing is left to show. Only Facebook's driver, whose `stop` cannot cancel the SDK's parse callback, could signal that late. `<Activity>` showing a failed embed again does not retry it.
+- **Render timeouts count only on screen:** a timeout no longer means the post cannot render. In the desktop app's browser pane, which stops painting while hidden, the first three X embeds on `/x` timed out after about 48 s and were removed; before, their iframes stayed and rendered once painted. X waits for a sized iframe, and as D120 found for Bluesky and Tumblr, Chrome does not paint a cross-origin frame off screen or in a hidden page. A reader who scrolls past an X post, or switches tabs, before it renders would lose it. Each attempt's 15 s now count only while the container is on screen and `document.visibilityState` is not `hidden`; leaving either stops the count and coming back starts a full 15 s, as D120 does for frames sized by messages. One `watchOnScreen` per embed serves all its attempts (`src/core/screen-timer.ts`). Instagram was not affected: its signal, `instagram-media-rendered`, came without painting. Loading the script is not gated, so a script that does not load is still removed after the loader's attempts, about 3 to 4 s. `social-embeds/element` grew from 27,365 to 27,514 bytes gzipped with the drawn-frame check below.
+- **Element:** the element treated a missing output as removed by outside code and mounted it again, which looped forever once the platform script kept failing. A failed script mount now clears the element's mounted embed, so the same input stays empty and a new `html` or `url` mounts as usual. `update` on a failed mount does nothing.
+- **A drawn frame stays:** at the final failure, a container holding an iframe with a laid-out height (`getBoundingClientRect().height > 0`, `hasDrawnFrame` in `src/core/drivers.ts`) keeps its content; only the placeholder goes and `onError` fires. The review of this change found that the drivers' signals are platform markup (`instagram-media-rendered`, Threads removing its blockquote, Pinterest's `span[data-pin-id]`): if a platform renamed one, every post of that platform would render and then be removed after about 48 s on screen. Before, the same change cost only a stray link and a false `onError`. X's unpainted frame is 0 px tall and is still removed, and a script that never loaded leaves no frame. The element keeps such an output mounted, so attribute changes still restyle it.
+- **Firefox tracking protection:** Firefox swaps X's `widgets.js` for its SmartBlock shim (D123), so X posts never render there; X embed code's fallback text is removed after about 48 s on screen. Accepted by the maintainer: no half-built embed stays in an article.
+- **Kept:** fallback content still shows from the server HTML until the script upgrades it or fails (D34), so crawlers and visitors without JavaScript still see it. Iframe embeds keep D91: a frame that has not loaded or not reported its height may still show the post, as Bluesky's and Tumblr's do (D120), so its failure is not certain enough to remove it.
 
 ## Open VERIFY items
 

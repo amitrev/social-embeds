@@ -73,6 +73,7 @@ export function telegramPlan(
     kind: 'iframe',
     src: `${embed.url}${query(params)}`,
     title: 'Telegram post',
+    label: 'Telegram',
     allow: '',
     scrolling: 'no',
     ratio: { width: 1, height: 1 },

@@ -68,6 +68,7 @@ export function vimeoPlan(
       params,
     )}${start === undefined ? '' : `#t=${encodeURIComponent(String(start))}`}`,
     title: 'Vimeo video player',
+    label: 'Vimeo',
     allow: ALLOW,
     referrerPolicy: 'strict-origin-when-cross-origin',
     ratio: { width: 16, height: 9 },

@@ -26,12 +26,14 @@ const base: IframePlan = {
   kind: 'iframe',
   src: 'https://example.com/embed?x=1',
   title: 'Example post',
+  label: 'Example',
   allow: 'fullscreen',
   ratio: { width: 16, height: 9 },
 };
 const sized: IframePlan = {
   ...base,
   title: 'Telegram post',
+  label: 'Telegram',
   messageHeight: {
     origin: ORIGIN,
     read(data) {
@@ -214,7 +216,7 @@ describe('mountIframe', () => {
       lastObserver().enter();
       vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
       expect(onError).toHaveBeenCalledWith(
-        new Error('social-embeds: Example post did not load'),
+        new Error('social-embeds: the Example embed did not load'),
       );
       expect(host.contains(marker)).toBe(false);
     });
@@ -296,7 +298,9 @@ describe('mountIframe', () => {
       onScreenObserver().enter();
       vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
       expect(onError).toHaveBeenCalledWith(
-        new Error('social-embeds: Telegram post did not report its height'),
+        new Error(
+          'social-embeds: the Telegram embed did not report its height',
+        ),
       );
       expect(host.contains(marker)).toBe(false);
     });
@@ -410,6 +414,7 @@ describe('mountIframe', () => {
       ...base,
       src: 'https://embedr.flickr.com/photos/1?header=true',
       title: 'Flickr photo',
+      label: 'Flickr',
       ratio: { width: 4, height: 3 },
       sizeInSrc: {
         watch: watchWidth,
@@ -601,7 +606,7 @@ describe('mountIframe', () => {
       lastObserver().enter();
       vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
       expect(onError).toHaveBeenCalledWith(
-        new Error('social-embeds: Flickr photo did not load'),
+        new Error('social-embeds: the Flickr embed did not load'),
       );
     });
   });

@@ -19,7 +19,7 @@ import mapsCode from '../fixtures/generic/google-maps-embed.html?raw';
 import vimeoCode from '../fixtures/vimeo/oembed.html?raw';
 import xCode from '../fixtures/x/oembed-basic.html?raw';
 import youtubeCode from '../fixtures/youtube/share.html?raw';
-import { installObserver } from '../components/helpers';
+import { installObserver, onScreenObserver } from '../components/helpers';
 import type { LoadPlatformScript } from '../loader/helpers';
 
 const loadPlatformScript = vi.hoisted(() =>
@@ -677,9 +677,7 @@ describe('<social-embed>', () => {
       `social-embeds: the ${label} embed cannot render inside a shadow root`,
     );
     expect(process).not.toHaveBeenCalled();
-    expect(element.querySelector('a[href]')?.textContent).toBe(
-      `View this post on ${label}`,
-    );
+    expect(outputs(element)).toHaveLength(0);
   });
 
   it('still renders X inside a shadow root', async () => {
@@ -938,35 +936,68 @@ describe('<social-embed>', () => {
     expect(saved.querySelector('p')?.parentNode).toBe(saved);
   });
 
-  it('replaces the skeleton with a link to the post when the platform script fails', async () => {
+  it('renders nothing when the platform script fails', async () => {
     loadPlatformScript.mockRejectedValueOnce(new Error('blocked'));
-    const url = 'https://x.com/jack/status/20';
-    const element = create({ url, eager: '' });
+    const element = create({ url: 'https://x.com/jack/status/20', eager: '' });
     document.body.append(element);
     const { errors } = listen(element);
     expect(element.querySelector('[aria-hidden="true"]')).not.toBeNull();
     await flush();
     expect(errors).toHaveBeenCalledOnce();
     expect(errors.mock.calls[0]?.[0].message).toBe('blocked');
-    expect(element.querySelector('[aria-hidden="true"]')).toBeNull();
-    const link = [...element.querySelectorAll('a')].find(
-      (anchor) => anchor.textContent !== '',
-    );
-    expect(link?.getAttribute('href')).toBe(url);
-    expect(link?.textContent).toBe('View this post on X');
+    expect(outputs(element)).toHaveLength(0);
+    expect(element.querySelector('a')).toBeNull();
+    await flush();
+    expect(loadPlatformScript).toHaveBeenCalledOnce();
+    expect(outputs(element)).toHaveLength(0);
   });
 
-  it('keeps the fallback content of embed code when the platform script fails', async () => {
+  it('keeps a post the platform drew when its render times out', async () => {
+    vi.useFakeTimers();
+    try {
+      const load = vi.fn((target: HTMLElement) => {
+        if (target.querySelector('iframe')) return;
+        const frame = document.createElement('iframe');
+        frame.getBoundingClientRect = () => ({ height: 300 }) as DOMRect;
+        target.append(frame);
+      });
+      page.twttr = {
+        widgets: { load },
+        events: { bind: () => {}, unbind: () => {} },
+      };
+      const element = create({
+        url: 'https://x.com/jack/status/20',
+        eager: '',
+      });
+      document.body.append(element);
+      const { errors } = listen(element);
+      await vi.advanceTimersByTimeAsync(0);
+      onScreenObserver().enter();
+      await vi.advanceTimersByTimeAsync(3 * 15_000 + 1000 + 2000);
+      expect(errors).toHaveBeenCalledOnce();
+      expect(outputs(element)).toHaveLength(1);
+      element.setAttribute('width', '50%');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outputs(element)).toHaveLength(1);
+      expect((outputs(element)[0] as HTMLElement).style.width).toBe('50%');
+      expect(element.querySelector('iframe')).not.toBeNull();
+      expect(load).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('removes the fallback content of embed code when the platform script fails', async () => {
     loadPlatformScript.mockRejectedValueOnce(new Error('blocked'));
     const element = create({ eager: '' }, `<template>${xCode}</template>`);
     document.body.append(element);
     const { errors } = listen(element);
-    await flush();
-    expect(errors).toHaveBeenCalledOnce();
     expect(outputs(element)[0]?.textContent).toContain(
       'just setting up my twttr',
     );
-    expect(element.textContent).not.toContain('View this post');
+    await flush();
+    expect(errors).toHaveBeenCalledOnce();
+    expect(outputs(element)).toHaveLength(0);
   });
 
   it('dispatches nothing once removed in the same task', async () => {

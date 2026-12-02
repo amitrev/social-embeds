@@ -23,6 +23,8 @@ export type IframePlan = {
   kind: 'iframe';
   src: string;
   title: string;
+  /** The platform's name in error messages, such as `TikTok`. */
+  label: string;
   allow: string;
   /** Default `true`. */
   allowFullscreen?: boolean;

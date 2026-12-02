@@ -26,6 +26,7 @@ export function kickPlan(
       fromOptions,
     )}`,
     title: 'Kick player',
+    label: 'Kick',
     allow: 'autoplay; fullscreen',
     scrolling: 'no',
     ratio: { width: 16, height: 9 },

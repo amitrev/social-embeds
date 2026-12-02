@@ -51,6 +51,7 @@ export function tiktokPlan(
     kind: 'iframe',
     src: `https://www.tiktok.com/player/v1/${embed.id}${query(Object.entries(embed.options), params)}`,
     title: 'TikTok video player',
+    label: 'TikTok',
     allow: ALLOW,
     ratio: { width: 9, height: 16 },
     size: embed.size,

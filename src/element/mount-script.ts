@@ -1,8 +1,8 @@
-import { FinalError } from '../core/drivers';
+import { FinalError, hasDrawnFrame } from '../core/drivers';
 import { titleFrames, titleOr } from '../core/frame-title';
 import type { FrameLayout } from '../core/layout';
 import type { ScriptPlan } from '../core/plan';
-import { postLinkText, postUrl } from '../core/post-link';
+import { type ScreenTimer, screenTimer } from '../core/screen-timer';
 import {
   RENDER_ATTEMPTS,
   RENDER_TIMEOUT_MS,
@@ -43,7 +43,6 @@ export function mountScript(
   const container = document.createElement('div');
   container.innerHTML = plan.markup;
   box.append(container);
-  const href = postUrl(container);
   let shown: readonly Node[] = plan.hasFallback
     ? []
     : placeholder.length > 0
@@ -67,24 +66,24 @@ export function mountScript(
   let done = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stop = () => {};
+  let screen: ScreenTimer | undefined;
 
   // Any attempt's render signal counts, even one that arrives after a retry began.
   const finish = () => {
     if (cancelled || done) return;
     done = true;
     clearTimeout(timer);
+    screen?.stop();
     stop();
     show([]);
     onLoad();
   };
   const fail = (error: Error) => {
-    if (plan.hasFallback || href === undefined) show([]);
-    else {
-      const link = document.createElement('a');
-      link.setAttribute('href', href);
-      link.textContent = postLinkText(label);
-      show([link]);
-    }
+    if (hasDrawnFrame(container)) {
+      done = true;
+      screen?.stop();
+      show([]);
+    } else cleanup();
     onError(error);
   };
   const retryOrFail = (number: number, error: Error) => {
@@ -104,25 +103,27 @@ export function mountScript(
   };
   const attempt = (number: number) => {
     if (cancelled || done) return;
-    try {
-      stop = driver.render(container, finish);
-    } catch (error) {
-      retryOrFail(number, toError(error));
-      return;
-    }
-    // finish() may already have run inside render(); retryOrFail() then does nothing.
-    timer = setTimeout(() => {
+    // Started first: a render signal inside render() clears it.
+    screen?.start(RENDER_TIMEOUT_MS, () => {
       retryOrFail(
         number,
         new Error(`social-embeds: the ${label} embed did not render`),
       );
-    }, RENDER_TIMEOUT_MS);
+    });
+    try {
+      stop = driver.render(container, finish);
+    } catch (error) {
+      screen?.clear();
+      retryOrFail(number, toError(error));
+    }
   };
 
   let started = false;
   const start = () => {
     if (started) return;
     started = true;
+    // Off screen or in a hidden page, a platform frame may not paint, so it cannot render.
+    screen = screenTimer(container);
     driver.load().then(
       () => {
         attempt(1);
@@ -139,6 +140,7 @@ export function mountScript(
     cancelled = true;
     cancelNear();
     clearTimeout(timer);
+    screen?.stop();
     stop();
     untitle();
     wrapper.remove();
@@ -147,6 +149,7 @@ export function mountScript(
     wrapper,
     cleanup,
     update(layout, eager, iframeTitle) {
+      if (cancelled) return;
       style(layout);
       untitle();
       untitle = titleFrames(container, titleOr(iframeTitle, plan.title));

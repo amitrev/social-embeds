@@ -52,7 +52,7 @@ describe('TikTokEmbed', () => {
       vi.advanceTimersByTime(FRAME_TIMEOUT_MS);
     });
     expect(onError).toHaveBeenCalledWith(
-      new Error('social-embeds: TikTok video player did not load'),
+      new Error('social-embeds: the TikTok embed did not load'),
     );
   });
 

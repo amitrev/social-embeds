@@ -5,10 +5,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type Driver, FinalError } from '../core/drivers';
+import { type Driver, FinalError, hasDrawnFrame } from '../core/drivers';
 import { titleFrames, titleOr } from '../core/frame-title';
 import type { ScriptPlan } from '../core/plan';
-import { postLinkText, postUrl } from '../core/post-link';
+import { screenTimer } from '../core/screen-timer';
 import {
   RENDER_ATTEMPTS,
   RENDER_TIMEOUT_MS,
@@ -76,7 +76,7 @@ export function ScriptEmbed({
   const container = useRef<HTMLDivElement>(null);
   const near = useNearViewport(container, lazy);
   const [rendered, setRendered] = useState(false);
-  const [failure, setFailure] = useState<{ href: string | undefined }>();
+  const [failed, setFailed] = useState<'kept' | 'removed'>();
   const done = useRef(false);
   const callbacks = useRef({ onLoad, onError });
   useEffect(() => {
@@ -97,19 +97,23 @@ export function ScriptEmbed({
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stop = () => {};
-    const href = postUrl(element);
+    // Off screen or in a hidden page, a platform frame may not paint, so it cannot render.
+    const screen = screenTimer(element);
 
     // Any attempt's render signal counts, even one that arrives after a retry began.
     const finish = () => {
       if (cancelled || done.current) return;
       done.current = true;
       clearTimeout(timer);
+      screen.stop();
       stop();
       setRendered(true);
       callbacks.current.onLoad?.();
     };
     const fail = (error: Error) => {
-      setFailure({ href });
+      done.current = true;
+      screen.stop();
+      setFailed(hasDrawnFrame(element) ? 'kept' : 'removed');
       callbacks.current.onError?.(error);
     };
     const retryOrFail = (number: number, error: Error) => {
@@ -129,19 +133,19 @@ export function ScriptEmbed({
     };
     const attempt = (number: number) => {
       if (cancelled || done.current) return;
-      try {
-        stop = driver.render(element, finish);
-      } catch (error) {
-        retryOrFail(number, toError(error));
-        return;
-      }
-      // finish() may already have run inside render(); retryOrFail() then does nothing.
-      timer = setTimeout(() => {
+      // Started first: a render signal inside render() clears it.
+      screen.start(RENDER_TIMEOUT_MS, () => {
         retryOrFail(
           number,
           new Error(`social-embeds: the ${label} embed did not render`),
         );
-      }, RENDER_TIMEOUT_MS);
+      });
+      try {
+        stop = driver.render(element, finish);
+      } catch (error) {
+        screen.clear();
+        retryOrFail(number, toError(error));
+      }
     };
 
     driver.load().then(
@@ -156,10 +160,12 @@ export function ScriptEmbed({
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      screen.stop();
       stop();
     };
   }, [near, driver, label]);
 
+  if (failed === 'removed') return null;
   const wrapper: CSSProperties = { width, maxWidth, ...style };
   // Script-based embeds size themselves: the wrapper only limits the width.
   return (
@@ -174,11 +180,8 @@ export function ScriptEmbed({
         />
         {!hasFallback &&
           !rendered &&
-          (failure
-            ? failure.href !== undefined && (
-                <a href={failure.href}>{postLinkText(label)}</a>
-              )
-            : (placeholder ?? <Skeleton minHeight={minHeight} />))}
+          !failed &&
+          (placeholder ?? <Skeleton minHeight={minHeight} />)}
       </div>
     </div>
   );

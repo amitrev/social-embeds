@@ -34,6 +34,7 @@ export function flickrPlan(
     kind: 'iframe',
     src,
     title: album ? 'Flickr album' : 'Flickr photo',
+    label: 'Flickr',
     allow: '',
     scrolling: 'no',
     ratio,

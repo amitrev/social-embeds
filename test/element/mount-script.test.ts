@@ -7,7 +7,11 @@ import {
   RETRY_DELAY_MS,
 } from '../../src/core/timing';
 import { mountScript } from '../../src/element/mount-script';
-import { installObserver, lastObserver } from '../components/helpers';
+import {
+  installObserver,
+  lastObserver,
+  onScreenObserver,
+} from '../components/helpers';
 
 let host: HTMLElement;
 let onLoad: ReturnType<typeof vi.fn>;
@@ -87,6 +91,7 @@ describe('mountScript', () => {
     await flush();
     expect(skeletonOf()).toBeNull();
     expect(onLoad).toHaveBeenCalledTimes(1);
+    onScreenObserver().enter();
     await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS * 2);
     expect(onError).not.toHaveBeenCalled();
   });
@@ -239,6 +244,7 @@ describe('mountScript', () => {
     const render = vi.fn(() => stop);
     mount(plan({ load: () => Promise.resolve(), render }));
     lastObserver().enter();
+    onScreenObserver().enter();
     await flush();
     await vi.advanceTimersByTimeAsync(
       RENDER_TIMEOUT_MS * RENDER_ATTEMPTS + RETRY_DELAY_MS + RETRY_DELAY_MS * 2,
@@ -252,7 +258,7 @@ describe('mountScript', () => {
     expect(skeletonOf()).toBeNull();
   });
 
-  it('replaces the placeholder with a link to the post after the final failure', async () => {
+  it('removes the wrapper and its placeholder after the final failure', async () => {
     const marker = document.createElement('span');
     const { wrapper } = mount(
       plan(
@@ -267,16 +273,11 @@ describe('mountScript', () => {
     lastObserver().enter();
     await flush();
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(host.contains(marker)).toBe(false);
-    const box = wrapper.firstElementChild;
-    expect(box?.children).toHaveLength(2);
-    const link = box?.lastElementChild;
-    expect(link?.outerHTML).toBe(
-      '<a href="https://x.com/jack/status/20">View this post on X</a>',
-    );
+    expect(wrapper.isConnected).toBe(false);
+    expect(host.childNodes).toHaveLength(0);
   });
 
-  it('keeps fallback content and adds no link after the final failure', async () => {
+  it('removes fallback content after the final failure', async () => {
     const { wrapper } = mount(
       plan(
         { load: () => Promise.reject(new Error('blocked')), render: vi.fn() },
@@ -290,11 +291,28 @@ describe('mountScript', () => {
     lastObserver().enter();
     await flush();
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(wrapper.firstElementChild?.children).toHaveLength(1);
-    expect(wrapper.textContent).toBe('postdate');
+    expect(wrapper.isConnected).toBe(false);
+    expect(host.childNodes).toHaveLength(0);
   });
 
-  it('drops the link when a render signal arrives after the final failure', async () => {
+  it('keeps a failed embed removed when update runs', async () => {
+    const { wrapper, update } = mount(
+      plan({
+        load: () => Promise.reject(new Error('blocked')),
+        render: vi.fn(),
+      }),
+    );
+    lastObserver().enter();
+    await flush();
+    expect(() => {
+      update({ width: 300 }, true, 'Post');
+    }).not.toThrow();
+    expect(wrapper.isConnected).toBe(false);
+    expect(wrapper.style.width).toBe('100%');
+    expect(host.childNodes).toHaveLength(0);
+  });
+
+  it('ignores a render signal after the final failure', async () => {
     let late: (() => void) | undefined;
     const render = vi.fn((_: HTMLElement, done: () => void) => {
       late ??= done;
@@ -307,15 +325,76 @@ describe('mountScript', () => {
       ),
     );
     lastObserver().enter();
+    onScreenObserver().enter();
     await flush();
     await vi.advanceTimersByTimeAsync(
       RENDER_TIMEOUT_MS * RENDER_ATTEMPTS + RETRY_DELAY_MS * 3,
     );
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(host.textContent).toBe('View this post on X');
+    expect(host.childNodes).toHaveLength(0);
     late?.();
-    expect(host.textContent).toBe('');
-    expect(onLoad).toHaveBeenCalledTimes(1);
+    expect(host.childNodes).toHaveLength(0);
+    expect(onLoad).not.toHaveBeenCalled();
+  });
+
+  it('keeps a frame the platform drew after the final failure', async () => {
+    const render = vi.fn((container: HTMLElement) => {
+      if (!container.querySelector('iframe')) {
+        const frame = document.createElement('iframe');
+        frame.getBoundingClientRect = () => ({ height: 300 }) as DOMRect;
+        container.append(frame);
+      }
+      return () => {};
+    });
+    const { wrapper, update } = mount(
+      plan({ load: () => Promise.resolve(), render }),
+    );
+    lastObserver().enter();
+    onScreenObserver().enter();
+    await flush();
+    await vi.advanceTimersByTimeAsync(
+      RENDER_TIMEOUT_MS * RENDER_ATTEMPTS + RETRY_DELAY_MS * 3,
+    );
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(wrapper.isConnected).toBe(true);
+    expect(wrapper.querySelector('iframe')).not.toBeNull();
+    expect(skeletonOf()).toBeNull();
+    update({ width: 300 }, true);
+    expect(wrapper.style.width).toBe('300px');
+  });
+
+  it('removes a frame that was never drawn after the final failure', async () => {
+    const render = vi.fn((container: HTMLElement) => {
+      if (!container.querySelector('iframe'))
+        container.append(document.createElement('iframe'));
+      return () => {};
+    });
+    const { wrapper } = mount(plan({ load: () => Promise.resolve(), render }));
+    lastObserver().enter();
+    onScreenObserver().enter();
+    await flush();
+    await vi.advanceTimersByTimeAsync(
+      RENDER_TIMEOUT_MS * RENDER_ATTEMPTS + RETRY_DELAY_MS * 3,
+    );
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(wrapper.isConnected).toBe(false);
+  });
+
+  it('counts the render timeout only while the embed is on screen', async () => {
+    const render = vi.fn(() => () => {});
+    mount(plan({ load: () => Promise.resolve(), render }));
+    lastObserver().enter();
+    await flush();
+    await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS * 4);
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+    expect(host.childNodes).toHaveLength(1);
+    onScreenObserver().enter();
+    await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS + RETRY_DELAY_MS);
+    expect(render).toHaveBeenCalledTimes(2);
+    onScreenObserver().leave();
+    await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS * 4);
+    expect(render).toHaveBeenCalledTimes(2);
   });
 
   it('counts a late signal from an earlier attempt', async () => {
@@ -326,6 +405,7 @@ describe('mountScript', () => {
     });
     mount(plan({ load: () => Promise.resolve(), render }));
     lastObserver().enter();
+    onScreenObserver().enter();
     await flush();
     await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS + RETRY_DELAY_MS);
     expect(render).toHaveBeenCalledTimes(2);

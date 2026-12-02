@@ -33,6 +33,7 @@ export function spotifyPlan(
     kind: 'iframe',
     src: `https://open.spotify.com/embed/${type}/${embed.id}${video ? '/video' : ''}${params}`,
     title: 'Spotify Embed',
+    label: 'Spotify',
     allow: ALLOW,
     ratio: { width: 16, height: 9 },
     size: video ? embed.size : undefined,

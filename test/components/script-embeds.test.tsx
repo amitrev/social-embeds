@@ -1,4 +1,4 @@
-import { act, cleanup, render, within } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { Activity, type ReactElement, StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -17,7 +17,12 @@ import pinterestIframe from '../fixtures/pinterest/oembed-iframe.html?raw';
 import threadsCode from '../fixtures/threads/embed-dialog.html?raw';
 import xOptions from '../fixtures/x/oembed-options.html?raw';
 import type { LoadPlatformScript } from '../loader/helpers';
-import { installObserver, lastObserver } from './helpers';
+import {
+  installObserver,
+  lastObserver,
+  onScreenObserver,
+  setVisibility,
+} from './helpers';
 
 const load = vi.hoisted(() =>
   vi.fn<LoadPlatformScript>(() => Promise.resolve()),
@@ -151,6 +156,7 @@ describe('XEmbed', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(twttr.widgets.load).toHaveBeenCalledTimes(1);
+    onScreenObserver().enter();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(15_000 + 1000);
@@ -167,12 +173,110 @@ describe('XEmbed', () => {
     expect(onError).toHaveBeenCalledWith(
       new Error('social-embeds: the X embed did not render'),
     );
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('counts the render timeout only while the embed is on screen', async () => {
+    vi.useFakeTimers();
+    const twttr = fakeTwttr();
+    const onError = vi.fn();
+    const { container } = render(
+      <XEmbed
+        url="https://x.com/jack/status/20"
+        onError={onError}
+        lazy={false}
+      />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledOnce();
+    expect(onError).not.toHaveBeenCalled();
+    expect(container.innerHTML).not.toBe('');
+
+    onScreenObserver().enter();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000 + 1000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a post the platform drew when its render times out', async () => {
+    vi.useFakeTimers();
+    const twttr = fakeTwttr();
+    twttr.widgets.load.mockImplementation((target: HTMLElement) => {
+      if (target.querySelector('iframe')) return;
+      const frame = document.createElement('iframe');
+      frame.getBoundingClientRect = () => ({ height: 300 }) as DOMRect;
+      target.append(frame);
+    });
+    const onError = vi.fn();
+    const { container } = render(
+      <XEmbed
+        url="https://x.com/jack/status/20"
+        onError={onError}
+        lazy={false}
+      />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    onScreenObserver().enter();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3 * 15_000 + 1000 + 2000);
+    });
+    expect(onError).toHaveBeenCalledOnce();
+    expect(container.querySelector('iframe')).toBeInstanceOf(HTMLIFrameElement);
     expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
-    expect(
-      within(container)
-        .getByRole('link', { name: 'View this post on X' })
-        .getAttribute('href'),
-    ).toBe('https://x.com/jack/status/20');
+  });
+
+  it('starts the count again when the embed leaves the screen', async () => {
+    vi.useFakeTimers();
+    const twttr = fakeTwttr();
+    render(<XEmbed url="https://x.com/jack/status/20" lazy={false} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    onScreenObserver().enter();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    onScreenObserver().leave();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    onScreenObserver().enter();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledOnce();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000 + 1000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops the count while the page is hidden', async () => {
+    vi.useFakeTimers();
+    const twttr = fakeTwttr();
+    render(<XEmbed url="https://x.com/jack/status/20" lazy={false} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    onScreenObserver().enter();
+    try {
+      setVisibility('hidden');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(twttr.widgets.load).toHaveBeenCalledOnce();
+    } finally {
+      setVisibility(undefined);
+    }
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000 + 1000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledTimes(2);
   });
 
   it('reports a script that fails to load', async () => {
@@ -183,16 +287,35 @@ describe('XEmbed', () => {
     expect(onError).toHaveBeenCalledWith(new Error('no network'));
   });
 
-  it('keeps the fallback content of embed code when the script fails', async () => {
+  it('removes the fallback content of embed code when the script fails', async () => {
     load.mockImplementation(() => Promise.reject(new Error('blocked')));
     const onError = vi.fn();
     const { container } = render(
       <XEmbed embed={parsed(xOptions)} onError={onError} />,
     );
+    expect(container.textContent).toContain('just setting up my twttr');
     await enter();
     expect(onError).toHaveBeenCalledOnce();
-    expect(container.textContent).toContain('just setting up my twttr');
-    expect(container.textContent).not.toContain('View this post');
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('stays empty when React hides and shows a failed embed', async () => {
+    load.mockImplementation(() => Promise.reject(new Error('blocked')));
+    const onError = vi.fn();
+    const view = (mode: 'hidden' | 'visible') => (
+      <Activity mode={mode}>
+        <XEmbed url="https://x.com/jack/status/20" onError={onError} />
+      </Activity>
+    );
+    const { container, rerender } = render(view('visible'));
+    await enter();
+    expect(container.innerHTML).toBe('');
+    rerender(view('hidden'));
+    rerender(view('visible'));
+    await flush();
+    expect(container.innerHTML).toBe('');
+    expect(load).toHaveBeenCalledOnce();
+    expect(onError).toHaveBeenCalledOnce();
   });
 
   it('stops watching on unmount', async () => {
@@ -378,6 +501,39 @@ describe('FacebookEmbed', () => {
       expect.any(Function),
     );
     expect(onLoad).toHaveBeenCalled();
+  });
+
+  it('ignores a parse callback that arrives after the final failure', async () => {
+    vi.useFakeTimers();
+    let late: (() => void) | undefined;
+    page.FB = {
+      XFBML: {
+        parse: vi.fn((_: Element, callback?: () => void) => {
+          late ??= callback;
+        }),
+      },
+    };
+    const onLoad = vi.fn();
+    const onError = vi.fn();
+    const { container } = render(
+      <FacebookEmbed
+        url="https://www.facebook.com/facebook/posts/1710463914458955"
+        lazy={false}
+        onLoad={onLoad}
+        onError={onError}
+      />,
+    );
+    onScreenObserver().enter();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3 * 15_000 + 1000 + 2000);
+    });
+    expect(onError).toHaveBeenCalledOnce();
+    expect(container.innerHTML).toBe('');
+    act(() => {
+      late?.();
+    });
+    expect(container.innerHTML).toBe('');
+    expect(onLoad).not.toHaveBeenCalled();
   });
 
   describe('that React hides and shows again', () => {
@@ -636,14 +792,9 @@ describe('PinterestEmbed', () => {
 });
 
 describe('a platform script that fails', () => {
-  const cases: [
-    string,
-    string,
-    (onError: (error: Error) => void) => ReactElement,
-  ][] = [
+  const cases: [string, (onError: (error: Error) => void) => ReactElement][] = [
     [
       'X',
-      'https://x.com/jack/status/20',
       (onError) => (
         <XEmbed
           url="https://x.com/jack/status/20"
@@ -654,7 +805,6 @@ describe('a platform script that fails', () => {
     ],
     [
       'Instagram',
-      'https://www.instagram.com/reel/DfkYarGBOtk/',
       (onError) => (
         <InstagramEmbed
           url="https://www.instagram.com/reels/DfkYarGBOtk/"
@@ -664,7 +814,6 @@ describe('a platform script that fails', () => {
     ],
     [
       'Threads',
-      'https://www.threads.com/t/Df5MmLBm0O7',
       (onError) => (
         <ThreadsEmbed
           url="https://www.threads.com/@instagram/post/Df5MmLBm0O7"
@@ -674,7 +823,6 @@ describe('a platform script that fails', () => {
     ],
     [
       'Facebook',
-      'https://www.facebook.com/facebook/posts/1710463914458955',
       (onError) => (
         <FacebookEmbed
           url="https://m.facebook.com/facebook/posts/1710463914458955"
@@ -684,7 +832,6 @@ describe('a platform script that fails', () => {
     ],
     [
       'Pinterest',
-      'https://www.pinterest.com/pin/424605071145752542/',
       (onError) => (
         <PinterestEmbed
           url="https://www.pinterest.com/pin/424605071145752542/"
@@ -695,8 +842,8 @@ describe('a platform script that fails', () => {
   ];
 
   it.each(cases)(
-    'replaces the %s placeholder with a link to the post',
-    async (label, href, view) => {
+    'renders nothing for %s once the script fails',
+    async (_, view) => {
       load.mockImplementation(() => Promise.reject(new Error('blocked')));
       const onError = vi.fn();
       const { container } = render(view(onError));
@@ -705,12 +852,7 @@ describe('a platform script that fails', () => {
       );
       await enter();
       expect(onError).toHaveBeenCalledOnce();
-      expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
-      expect(container.textContent).not.toContain('loading');
-      const link = within(container).getByRole('link', {
-        name: `View this post on ${label}`,
-      });
-      expect(link.getAttribute('href')).toBe(href);
+      expect(container.innerHTML).toBe('');
     },
   );
 });

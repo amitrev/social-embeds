@@ -29,129 +29,137 @@ const FRAMES: [string, Source, string][] = [
   [
     'TikTokEmbed',
     { url: 'https://www.tiktok.com/@tiktok/video/7704834703446117662' },
-    'TikTok video player did not load',
+    'the TikTok embed did not load',
   ],
   [
     'YouTubeEmbed',
     { url: 'https://youtu.be/jNQXAC9IVRw' },
-    'YouTube video player did not load',
+    'the YouTube embed did not load',
   ],
   [
     'VimeoEmbed',
     { url: 'https://vimeo.com/76979871' },
-    'Vimeo video player did not load',
+    'the Vimeo embed did not load',
   ],
   [
     'SpotifyEmbed',
     { url: 'https://open.spotify.com/track/0LrHzQHk5gYGbMsoVbKDuS' },
-    'Spotify Embed did not load',
+    'the Spotify embed did not load',
   ],
   [
     'TwitchEmbed',
     { url: 'https://www.twitch.tv/twitch' },
-    'Twitch player did not load',
+    'the Twitch embed did not load',
   ],
   [
     'DailymotionEmbed',
     { html: dailymotion },
-    'Dailymotion video player did not load',
+    'the Dailymotion embed did not load',
   ],
   [
     'LinkedInEmbed',
     {
       url: 'https://www.linkedin.com/feed/update/urn:li:share:7528828146767409153/',
     },
-    'LinkedIn post did not load',
+    'the LinkedIn embed did not load',
   ],
   [
     'SnapchatEmbed',
     { url: 'https://www.snapchat.com/add/teamsnapchat' },
-    'Snapchat did not load',
+    'the Snapchat embed did not load',
   ],
-  [
-    'FacebookEmbed',
-    { html: facebookVideo },
-    'Facebook video player did not load',
-  ],
+  ['FacebookEmbed', { html: facebookVideo }, 'the Facebook embed did not load'],
   [
     'RedditEmbed',
     { url: 'https://www.reddit.com/r/reddit/comments/11zso11/' },
-    'Reddit post did not report its height',
+    'the Reddit embed did not report its height',
   ],
   [
     'TelegramEmbed',
     { url: 'https://t.me/telegram/83' },
-    'Telegram post did not report its height',
+    'the Telegram embed did not report its height',
   ],
   [
     'SoundCloudEmbed',
     { url: 'https://soundcloud.com/forss/flickermood' },
-    'SoundCloud player did not load',
+    'the SoundCloud embed did not load',
   ],
   [
     'AppleMusicEmbed',
     {
       url: 'https://music.apple.com/us/album/birds-of-oaks-bottom-piano-solos/1357820591',
     },
-    'Apple Music player did not load',
+    'the Apple Music embed did not load',
   ],
   [
     'ApplePodcastsEmbed',
     {
       url: 'https://podcasts.apple.com/us/podcast/monument-valley-meet-the-developer/id947965068',
     },
-    'Apple Podcasts player did not load',
+    'the Apple Podcasts embed did not load',
   ],
-  ['BlueskyEmbed', { html: bluesky }, 'Bluesky post did not report its height'],
+  [
+    'BlueskyEmbed',
+    { html: bluesky },
+    'the Bluesky embed did not report its height',
+  ],
   [
     'TumblrEmbed',
     { url: 'https://staff.tumblr.com/post/828009069026721792' },
-    'Tumblr post did not report its height',
+    'the Tumblr embed did not report its height',
   ],
-  ['KickEmbed', { url: 'https://kick.com/kick' }, 'Kick player did not load'],
+  [
+    'KickEmbed',
+    { url: 'https://kick.com/kick' },
+    'the Kick embed did not load',
+  ],
   [
     'GiphyEmbed',
     {
       url: 'https://giphy.com/gifs/originals-animation-kitten-logo-l41YlHs99JsSptZf2',
     },
-    'Giphy GIF did not load',
+    'the Giphy embed did not load',
   ],
   [
     'TenorEmbed',
     { url: 'https://tenor.com/view/hello-wave-gif-12345' },
-    'Tenor GIF did not load',
+    'the Tenor embed did not load',
   ],
   [
     'StreamableEmbed',
     { url: 'https://streamable.com/abc123' },
-    'Streamable video did not load',
+    'the Streamable embed did not load',
   ],
   [
     'RumbleEmbed',
     { url: 'https://rumble.com/embed/v12onr1/' },
-    'Rumble video did not load',
+    'the Rumble embed did not load',
   ],
   [
     'TruthSocialEmbed',
     { url: 'https://truthsocial.com/@truthsocial/posts/108318911610590772' },
-    'Truth Social post did not report its height',
+    'the Truth Social embed did not report its height',
   ],
   [
     'ImgurEmbed',
     { url: 'https://imgur.com/gallery/its-imgurs-16th-birthday-week-04b1CmA' },
-    'Imgur post did not report its height',
+    'the Imgur embed did not report its height',
   ],
   [
     'StravaEmbed',
     { url: 'https://www.strava.com/activities/123456' },
-    'Strava activity did not report its height',
+    'the Strava embed did not report its height',
   ],
   [
     'FlickrEmbed',
     { url: 'https://flic.kr/p/2sJNueC' },
-    'Flickr photo did not load',
+    'the Flickr embed did not load',
   ],
-  ['GenericIframeEmbed', { html: maps }, 'Embedded content did not load'],
+  [
+    'GenericIframeEmbed',
+    { html: maps },
+    'the generic iframe embed did not load',
+  ],
 ];
 
 const SCRIPT_ONLY = [
@@ -242,7 +250,7 @@ describe('iframe embeds that never load', () => {
     timeOut();
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith(
-      new Error('social-embeds: Facebook video player did not load'),
+      new Error('social-embeds: the Facebook embed did not load'),
     );
   });
 });

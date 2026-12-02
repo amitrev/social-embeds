@@ -39,6 +39,7 @@ export function streamablePlan(
       playerParams(options, PARAMS),
     )}`,
     title: 'Streamable video',
+    label: 'Streamable',
     allow: 'autoplay; fullscreen',
     ratio: { width: 16, height: 9 },
     size: embed.size,
