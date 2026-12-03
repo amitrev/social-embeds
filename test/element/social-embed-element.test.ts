@@ -987,6 +987,88 @@ describe('<social-embed>', () => {
     }
   });
 
+  describe('after a script embed fails', () => {
+    const url = 'https://x.com/jack/status/20';
+
+    async function failed() {
+      loadPlatformScript.mockRejectedValueOnce(new Error('blocked'));
+      const element = create({ url, eager: '' });
+      const events = listen(element);
+      document.body.append(element);
+      await flush();
+      expect(events.errors).toHaveBeenCalledOnce();
+      expect(outputs(element)).toHaveLength(0);
+      return { element, ...events };
+    }
+
+    beforeEach(() => {
+      loadPlatformScript.mockClear();
+    });
+
+    it('stays empty when its attributes change', async () => {
+      const { element, errors } = await failed();
+      element.setAttribute('width', '50%');
+      element.setAttribute('iframe-title', 'Post');
+      await flush();
+      expect(outputs(element)).toHaveLength(0);
+      expect(loadPlatformScript).toHaveBeenCalledOnce();
+      expect(errors).toHaveBeenCalledOnce();
+    });
+
+    it('mounts a new url', async () => {
+      const { element } = await failed();
+      element.setAttribute('url', 'https://x.com/XDevelopers/status/1');
+      await flush();
+      expect(outputs(element)).toHaveLength(1);
+      expect(loadPlatformScript).toHaveBeenCalledTimes(2);
+    });
+
+    it('mounts new html', async () => {
+      const { element } = await failed();
+      element.html = xCode;
+      await flush();
+      expect(outputs(element)[0]?.textContent).toContain(
+        'just setting up my twttr',
+      );
+      expect(loadPlatformScript).toHaveBeenCalledTimes(2);
+    });
+
+    it('starts again when it is added to the page again', async () => {
+      const { element } = await failed();
+      element.remove();
+      await flush();
+      document.body.append(element);
+      await flush();
+      expect(loadPlatformScript).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('removes its output when the render times out on screen', async () => {
+    vi.useFakeTimers();
+    try {
+      page.twttr = {
+        widgets: { load: vi.fn() },
+        events: { bind: () => {}, unbind: () => {} },
+      };
+      const element = create({
+        url: 'https://x.com/jack/status/20',
+        eager: '',
+      });
+      document.body.append(element);
+      const { errors } = listen(element);
+      await vi.advanceTimersByTimeAsync(0);
+      onScreenObserver().enter();
+      await vi.advanceTimersByTimeAsync(3 * 15_000 + 1000 + 2000);
+      expect(errors).toHaveBeenCalledOnce();
+      expect(errors.mock.calls[0]?.[0].message).toBe(
+        'social-embeds: the X embed did not render',
+      );
+      expect(outputs(element)).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('removes the fallback content of embed code when the platform script fails', async () => {
     loadPlatformScript.mockRejectedValueOnce(new Error('blocked'));
     const element = create({ eager: '' }, `<template>${xCode}</template>`);

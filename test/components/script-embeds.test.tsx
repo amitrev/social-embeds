@@ -18,6 +18,7 @@ import threadsCode from '../fixtures/threads/embed-dialog.html?raw';
 import xOptions from '../fixtures/x/oembed-options.html?raw';
 import type { LoadPlatformScript } from '../loader/helpers';
 import {
+  FakeIntersectionObserver,
   installObserver,
   lastObserver,
   onScreenObserver,
@@ -228,6 +229,65 @@ describe('XEmbed', () => {
     expect(onError).toHaveBeenCalledOnce();
     expect(container.querySelector('iframe')).toBeInstanceOf(HTMLIFrameElement);
     expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('watches the screen once under StrictMode and releases it after the failure', async () => {
+    vi.useFakeTimers();
+    const twttr = fakeTwttr();
+    const onError = vi.fn();
+    const watching = () =>
+      FakeIntersectionObserver.instances.filter(
+        (observer) =>
+          observer.options?.rootMargin === undefined &&
+          observer.targets.length > 0,
+      );
+    const { container } = render(
+      <StrictMode>
+        <XEmbed
+          url="https://x.com/jack/status/20"
+          onError={onError}
+          lazy={false}
+        />
+      </StrictMode>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(watching()).toHaveLength(1);
+    watching()[0]?.enter();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3 * 15_000 + 1000 + 2000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledTimes(3);
+    expect(onError).toHaveBeenCalledOnce();
+    expect(container.innerHTML).toBe('');
+    expect(watching()).toHaveLength(0);
+  });
+
+  it('stops watching the screen on unmount during an attempt', async () => {
+    vi.useFakeTimers();
+    fakeTwttr();
+    const { unmount } = render(
+      <XEmbed url="https://x.com/jack/status/20" lazy={false} />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const observer = onScreenObserver();
+    expect(observer.targets).toHaveLength(1);
+    unmount();
+    expect(observer.targets).toHaveLength(0);
+  });
+
+  it('counts the render timeout at once without IntersectionObserver', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const twttr = fakeTwttr();
+    render(<XEmbed url="https://x.com/jack/status/20" lazy={false} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000 + 1000);
+    });
+    expect(twttr.widgets.load).toHaveBeenCalledTimes(2);
   });
 
   it('starts the count again when the embed leaves the screen', async () => {

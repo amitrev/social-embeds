@@ -85,8 +85,6 @@ type Rendered = {
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function placeholderKind(layer: Element | null | undefined): string {
-  if (layer instanceof HTMLAnchorElement)
-    return `link:${String(layer.getAttribute('href'))} ${layer.textContent}`;
   const skeleton = layer?.matches('[aria-hidden="true"]')
     ? layer
     : layer?.querySelector('[aria-hidden="true"]');
