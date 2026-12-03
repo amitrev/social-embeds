@@ -1,7 +1,7 @@
 import type { MessageHeight } from './plan';
 import { MAX_REPORTED_HEIGHT } from './timing';
 
-// Only the plans of frames that post their height import this (docs/decisions.md D115).
+// Only the plans of frames that post their height, and script embeds' screen timer, import this (docs/decisions.md D115, D124).
 
 /** `MessageHeight.listen`: the heights the frame itself posts, from the platform's origin only. */
 export function listenForHeight(

@@ -457,10 +457,12 @@ describe('mountScript', () => {
     });
     const { cleanup } = mount(plan({ load: () => Promise.resolve(), render }));
     lastObserver().enter();
+    onScreenObserver().enter();
     await flush();
     cleanup();
     expect(stop).toHaveBeenCalledTimes(1);
     expect(host.children).toHaveLength(0);
+    expect(onScreenObserver().targets).toHaveLength(0);
     done?.();
     await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS * 5);
     expect(onLoad).not.toHaveBeenCalled();
