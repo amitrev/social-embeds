@@ -6,6 +6,8 @@ export type MountOptions = FrameLayout & {
   /** Iframe players only: see `FrameProps.facade`. */
   facade?: boolean;
   poster?: string;
+  /** Read when the embed starts. */
+  rootMargin?: string;
   placeholder: readonly Node[];
   onLoad: () => void;
   onError: (error: Error) => void;

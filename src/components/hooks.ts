@@ -7,6 +7,7 @@ import { ROOT_MARGIN } from '../core/timing';
 export function useNearViewport(
   ref: RefObject<Element | null>,
   lazy: boolean,
+  rootMargin = ROOT_MARGIN,
 ): boolean {
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -22,13 +23,13 @@ export function useNearViewport(
           observer.disconnect();
         }
       },
-      { rootMargin: ROOT_MARGIN },
+      { rootMargin },
     );
     observer.observe(element);
     return () => {
       observer.disconnect();
     };
-  }, [ref, lazy]);
+  }, [ref, lazy, rootMargin]);
   return near;
 }
 

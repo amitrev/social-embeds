@@ -68,14 +68,16 @@ export function ScriptEmbed({
   width = '100%',
   maxWidth,
   placeholder,
+  placeholderHeight,
   lazy = true,
+  rootMargin,
   onLoad,
   onError,
   style,
   ...rest
 }: ScriptEmbedProps) {
   const container = useRef<HTMLDivElement>(null);
-  const near = useNearViewport(container, lazy);
+  const near = useNearViewport(container, lazy, rootMargin);
   const [rendered, setRendered] = useState(false);
   const [failed, setFailed] = useState<'kept' | 'removed'>();
   const done = useRef(false);
@@ -168,11 +170,16 @@ export function ScriptEmbed({
 
   if (failed === 'removed') return null;
   const wrapper: CSSProperties = { width, maxWidth, ...style };
+  const reserve = placeholderHeight ?? minHeight;
+  const waiting = !rendered && !failed;
+  // Fallback content stands in for the skeleton, and keeps its height (docs/decisions.md D127).
+  const layer: CSSProperties =
+    hasFallback && waiting ? { ...LAYER, minHeight: reserve } : LAYER;
   // Script-based embeds size themselves: the wrapper only limits the width.
   return (
     <div {...rest} style={wrapper}>
       {/* Keeps the host's layout classes off the container, which the scripts measure (docs/decisions.md D90). */}
-      <div style={LAYER}>
+      <div style={layer}>
         <div
           ref={container}
           // The platform script rewrites this subtree after hydration.
@@ -180,9 +187,8 @@ export function ScriptEmbed({
           dangerouslySetInnerHTML={{ __html: markup }}
         />
         {!hasFallback &&
-          !rendered &&
-          !failed &&
-          (placeholder ?? <Skeleton minHeight={minHeight} />)}
+          waiting &&
+          (placeholder ?? <Skeleton minHeight={reserve} />)}
       </div>
     </div>
   );

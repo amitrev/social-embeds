@@ -121,7 +121,9 @@ function Frame({
   height,
   maxHeight,
   placeholder,
+  placeholderHeight,
   lazy = true,
+  rootMargin,
   onLoad,
   onError,
   style,
@@ -131,7 +133,7 @@ function Frame({
   const iframe = useRef<HTMLIFrameElement>(null);
   const [tapped, setTapped] = useState(false);
   const waiting = facade && play !== undefined && !tapped;
-  const nearViewport = useNearViewport(frame, lazy);
+  const nearViewport = useNearViewport(frame, lazy, rootMargin);
   // Once tapped, the facade's player loads wherever it is (docs/decisions.md D126).
   const near = tapped || (!waiting && nearViewport);
   const [loaded, setLoaded] = useState(false);
@@ -212,7 +214,7 @@ function Frame({
         startHeight,
         borderRadius,
       },
-      { width, maxWidth, height, maxHeight },
+      { width, maxWidth, height, maxHeight, placeholderHeight },
       reportedHeight,
     ),
     ...style,

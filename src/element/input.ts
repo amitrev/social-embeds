@@ -9,6 +9,7 @@ export type Input = {
   iframeTitle: string | undefined;
   facade: boolean;
   poster: string | undefined;
+  rootMargin: string | undefined;
 };
 
 function number(value: string | null): number | undefined {
@@ -48,10 +49,12 @@ export function readInput(element: Element, html: string | null): Input {
       maxWidth: pixels(element.getAttribute('max-width')),
       height: pixels(element.getAttribute('height')),
       maxHeight: pixels(element.getAttribute('max-height')),
+      placeholderHeight: pixels(element.getAttribute('placeholder-height')),
     },
     eager: isOn(element, 'eager'),
     iframeTitle: element.getAttribute('iframe-title') ?? undefined,
     facade: isOn(element, 'facade'),
     poster: element.getAttribute('poster') ?? undefined,
+    rootMargin: element.getAttribute('root-margin') ?? undefined,
   };
 }

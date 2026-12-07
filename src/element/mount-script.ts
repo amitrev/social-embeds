@@ -30,24 +30,33 @@ export function mountScript(
   const { driver, label } = plan;
   const { eager, placeholder, onLoad, onError } = options;
   const wrapper = document.createElement('div');
+  // docs/decisions.md D90
+  const box = document.createElement('div');
+  let reserve = options.placeholderHeight ?? plan.minHeight;
+  let done = false;
+  const own = placeholder.length > 0 ? undefined : skeleton(reserve);
   const style = (layout: FrameLayout) => {
     restyle(wrapper, {
       width: layout.width ?? '100%',
       maxWidth: layout.maxWidth ?? plan.maxWidth,
     });
+    reserve = layout.placeholderHeight ?? plan.minHeight;
+    if (own) applyStyle(own, { minHeight: reserve });
+    // Fallback content stands in for the skeleton, and keeps its height (docs/decisions.md D127).
+    restyle(box, {
+      width: '100%',
+      minHeight: plan.hasFallback && !done ? reserve : undefined,
+    });
   };
   style(options);
-  // docs/decisions.md D90
-  const box = document.createElement('div');
-  applyStyle(box, { width: '100%' });
   const container = document.createElement('div');
   container.innerHTML = plan.markup;
   box.append(container);
   let shown: readonly Node[] = plan.hasFallback
     ? []
-    : placeholder.length > 0
-      ? placeholder
-      : [skeleton(plan.minHeight)];
+    : own
+      ? [own]
+      : placeholder;
   box.append(...shown);
   wrapper.append(box);
   host.append(wrapper);
@@ -63,7 +72,6 @@ export function mountScript(
   };
 
   let cancelled = false;
-  let done = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stop = () => {};
   let screen: ScreenTimer | undefined;
@@ -76,6 +84,7 @@ export function mountScript(
     screen?.stop();
     stop();
     show([]);
+    box.style.removeProperty('min-height');
     onLoad();
   };
   const fail = (error: Error) => {
@@ -83,6 +92,7 @@ export function mountScript(
       done = true;
       screen?.stop();
       show([]);
+      box.style.removeProperty('min-height');
     } else cleanup();
     onError(error);
   };
@@ -133,7 +143,7 @@ export function mountScript(
       },
     );
   };
-  const cancelNear = whenNear(container, eager, start);
+  const cancelNear = whenNear(container, eager, start, options.rootMargin);
 
   // Platforms offer no API to tear an embed down; removing the wrapper is the cleanup.
   const cleanup = () => {
