@@ -5,6 +5,8 @@ export type FrameLayout = {
   maxWidth?: number;
   height?: number;
   maxHeight?: number;
+  /** A frame sized by messages: its height until the first one. */
+  placeholderHeight?: number;
 };
 
 export function aspectOf(plan: Pick<IframePlan, 'ratio' | 'size'>): {
@@ -40,7 +42,10 @@ export function frameStyle(
         ? maxWidth
         : widest,
     ...(plan.messageHeight
-      ? { height: reportedHeight ?? plan.startHeight }
+      ? {
+          height:
+            reportedHeight ?? layout.placeholderHeight ?? plan.startHeight,
+        }
       : height === undefined
         ? { aspectRatio: `${String(aspectWidth)} / ${String(aspectHeight)}` }
         : { height, maxHeight }),

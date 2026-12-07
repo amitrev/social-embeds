@@ -16,6 +16,13 @@ export type SharedProps = Omit<
   placeholder?: ReactNode;
   /** Load the embed only when it comes near the viewport. Default `true`. */
   lazy?: boolean;
+  /** With `lazy`, how near: IntersectionObserver's `rootMargin`. Default `'200px 0px'`. */
+  rootMargin?: string;
+  /**
+   * Posts that size themselves: the height, in pixels, held until the post has rendered, around
+   * fallback content too. Default: per platform. Embeds with a fixed box ignore it.
+   */
+  placeholderHeight?: number;
   /** The iframe's `title`. Default: per platform. A title the platform's script sets is kept. */
   iframeTitle?: string;
   /** Fires once the platform has rendered the post. */

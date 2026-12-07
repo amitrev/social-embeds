@@ -74,6 +74,8 @@ const UPGRADED = [
   'iframeTitle',
   'facade',
   'poster',
+  'rootMargin',
+  'placeholderHeight',
 ] as const;
 
 export class SocialEmbedElement extends Base {
@@ -88,6 +90,8 @@ export class SocialEmbedElement extends Base {
     'iframe-title',
     'facade',
     'poster',
+    'root-margin',
+    'placeholder-height',
   ];
 
   #html: string | null = null;
@@ -193,6 +197,22 @@ export class SocialEmbedElement extends Base {
     this.#reflect('poster', value);
   }
 
+  get rootMargin(): string | null {
+    return this.getAttribute('root-margin');
+  }
+
+  set rootMargin(value: string | null) {
+    this.#reflect('root-margin', value);
+  }
+
+  get placeholderHeight(): string | null {
+    return this.getAttribute('placeholder-height');
+  }
+
+  set placeholderHeight(value: string | null) {
+    this.#reflect('placeholder-height', value);
+  }
+
   connectedCallback(): void {
     // While the parser streams, the children after the open tag do not exist yet.
     if (!this.#observer && document.readyState === 'loading') {
@@ -293,7 +313,8 @@ export class SocialEmbedElement extends Base {
   }
 
   #render(input: Input): void {
-    const { source, layout, eager, iframeTitle, facade, poster } = input;
+    const { source, layout, eager, iframeTitle, facade, poster, rootMargin } =
+      input;
     if (!source) return;
     const token = this.#token;
     const dispatch = (event: Event) => {
@@ -318,6 +339,7 @@ export class SocialEmbedElement extends Base {
       iframeTitle,
       facade,
       poster,
+      rootMargin,
       placeholder: this.#code === undefined ? placeholder(this) : [],
       onLoad: () => {
         dispatch(new Event('load'));

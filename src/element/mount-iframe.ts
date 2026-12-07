@@ -144,21 +144,28 @@ export function mountIframe(
   };
 
   if (eager && !waiting) start();
+  // An eager frame starts at once; its timeout still waits for 200 px, as in React (D81, D91).
+  const margin = eager ? undefined : options.rootMargin;
   if (!waiting)
     cancels.push(
-      whenNear(frame, false, () => {
-        start();
-        if (!messageHeight) {
-          startTimer();
-          return;
-        }
-        // Chrome paints a cross-origin frame only on screen, and these post once painted (D120).
-        if (!reported)
-          stopWatching = messageHeight.onScreen(frame, (onScreen) => {
-            if (onScreen) startTimer();
-            else clearTimeout(timer);
-          });
-      }),
+      whenNear(
+        frame,
+        false,
+        () => {
+          start();
+          if (!messageHeight) {
+            startTimer();
+            return;
+          }
+          // Chrome paints a cross-origin frame only on screen, and these post once painted (D120).
+          if (!reported)
+            stopWatching = messageHeight.onScreen(frame, (onScreen) => {
+              if (onScreen) startTimer();
+              else clearTimeout(timer);
+            });
+        },
+        margin,
+      ),
     );
 
   const cleanup = () => {
