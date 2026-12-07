@@ -79,13 +79,23 @@ export function youtubePlan(
       : 'https://www.youtube.com';
   const { path, key } = player(embed);
   const params = playerParams(rest, PARAMS).filter(([name]) => name !== key);
-  return {
-    kind: 'iframe',
-    src: `${host}/embed/${path}${query(
+  const src = (play?: [string, number][]) =>
+    `${host}/embed/${path}${query(
       key === undefined ? undefined : [[key, embed.id]],
       optionsWithout(parsed, key === undefined ? [] : [key]),
       params,
-    )}`,
+      play,
+    )}`;
+  return {
+    kind: 'iframe',
+    src: src(),
+    play: {
+      src: src([['autoplay', 1]]),
+      // A playlist or a channel's live stream has no poster at a known URL.
+      ...(key === undefined && {
+        poster: `https://i.ytimg.com/vi/${encodeURIComponent(embed.id)}/hqdefault.jpg`,
+      }),
+    },
     title: 'YouTube video player',
     label: 'YouTube',
     allow: ALLOW,

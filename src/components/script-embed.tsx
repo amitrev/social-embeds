@@ -32,10 +32,11 @@ type ScriptEmbedProps = SharedProps & {
 
 const LAYER: CSSProperties = { width: '100%' };
 
-/** A platform component's script embed: it sizes itself, so `height` and `maxHeight` are dropped. */
+/** A platform component's script embed: it sizes itself and has no facade, so those props are dropped. */
 export function scriptOf(plan: ScriptPlan, props: FrameProps): ReactNode {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { maxWidth, height, maxHeight, iframeTitle, ...rest } = props;
+  const { maxWidth, height, maxHeight, iframeTitle, facade, poster, ...rest } =
+    props;
   return (
     <ScriptEmbed
       key={plan.key}

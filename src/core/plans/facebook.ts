@@ -57,9 +57,12 @@ export function facebookVideoPlan(embed: ParsedEmbed): IframePlan {
   const params = Object.entries(embed.options).filter(
     ([key]) => key !== 'href',
   );
+  const src = (play?: [string, string][]) =>
+    `https://www.facebook.com/plugins/video.php${query([['href', embed.url]], params, play)}`;
   return {
     kind: 'iframe',
-    src: `https://www.facebook.com/plugins/video.php${query([['href', embed.url]], params)}`,
+    src: src(),
+    play: { src: src([['autoplay', 'true']]) },
     title: 'Facebook video player',
     label: 'Facebook',
     allow: ALLOW,

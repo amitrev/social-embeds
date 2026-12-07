@@ -342,6 +342,9 @@ describe('facebookPlan', () => {
     expect(facebookPlan(embed, {})).toEqual({
       kind: 'iframe',
       src: `https://www.facebook.com/plugins/video.php?href=${reel}&height=476&show_text=false&width=267&t=0`,
+      play: {
+        src: `https://www.facebook.com/plugins/video.php?href=${reel}&height=476&show_text=false&width=267&t=0&autoplay=true`,
+      },
       title: 'Facebook video player',
       label: 'Facebook',
       allow: FACEBOOK_ALLOW,
@@ -362,6 +365,10 @@ describe('facebookPlan', () => {
     expect(plan).toEqual({
       kind: 'iframe',
       src: `https://www.facebook.com/plugins/video.php?href=${reel}&show_text=false&autoplay=true&show_captions=true&width=267&height=476`,
+      // The host's autoplay is already on.
+      play: {
+        src: `https://www.facebook.com/plugins/video.php?href=${reel}&show_text=false&autoplay=true&show_captions=true&width=267&height=476`,
+      },
       title: 'Facebook video player',
       label: 'Facebook',
       allow: FACEBOOK_ALLOW,

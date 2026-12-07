@@ -81,10 +81,12 @@ export type RouteProps = {
     | 'fallback'
     | 'height'
     | 'maxHeight'
+    | 'facade'
+    | 'poster'
     | 'onError'
     | 'iframeTitle'
   > & { iframeTitle?: string };
-  frame: Pick<FrameProps, 'height' | 'maxHeight'>;
+  frame: Pick<FrameProps, 'height' | 'maxHeight' | 'facade' | 'poster'>;
   onError: FrameProps['onError'];
 };
 
@@ -133,6 +135,8 @@ function useSocialEmbed(props: SocialEmbedProps, table: Table): ReactNode {
     fallback,
     height,
     maxHeight,
+    facade,
+    poster,
     onError,
     iframeTitle,
     ...shared
@@ -143,7 +147,7 @@ function useSocialEmbed(props: SocialEmbedProps, table: Table): ReactNode {
       iframeTitle:
         typeof iframeTitle === 'function' ? iframeTitle(platform) : iframeTitle,
     },
-    frame: { height, maxHeight },
+    frame: { height, maxHeight, facade, poster },
     onError,
   });
   const embed = useMemo(

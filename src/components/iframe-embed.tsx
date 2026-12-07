@@ -9,7 +9,8 @@ import {
 import { titleOr } from '../core/frame-title';
 import { FRAME_TIMEOUT_MS } from '../core/timing';
 import { frameStyle } from '../core/layout';
-import type { IframePlan, MessageHeight, SizeInSrc } from '../core/plan';
+import type { IframePlan, MessageHeight, Play, SizeInSrc } from '../core/plan';
+import { Facade } from './facade';
 import { useNearViewport, useOnScreen } from './hooks';
 import type { FrameProps } from './shared';
 
@@ -37,6 +38,8 @@ type IframeEmbedProps = FrameProps & {
   borderRadius?: number;
   /** `src` gets the box's pixel size, rebuilt when the box's width changes (Flickr). */
   sizeInSrc?: SizeInSrc;
+  /** What a tap on the facade loads; without it, `facade` is ignored. */
+  play?: Play;
 };
 
 /** The plan's fields as `IframeEmbed` props. */
@@ -109,6 +112,9 @@ function Frame({
   clientSrc,
   borderRadius,
   sizeInSrc,
+  play,
+  facade = false,
+  poster,
   iframeTitle,
   width,
   maxWidth,
@@ -123,7 +129,11 @@ function Frame({
 }: IframeEmbedProps) {
   const frame = useRef<HTMLDivElement>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
-  const near = useNearViewport(frame, lazy);
+  const [tapped, setTapped] = useState(false);
+  const waiting = facade && play !== undefined && !tapped;
+  const nearViewport = useNearViewport(frame, lazy);
+  // Once tapped, the facade's player loads wherever it is (docs/decisions.md D126).
+  const near = tapped || (!waiting && nearViewport);
   const [loaded, setLoaded] = useState(false);
   // With lazy off the load timeout still waits for the frame to be near (docs/decisions.md D81, D91).
   const inView = useNearViewport(frame, !lazy && !messageHeight);
@@ -207,11 +217,19 @@ function Frame({
     ),
     ...style,
   };
-  const frameSrc = !sizeInSrc
-    ? src
-    : boxWidth === undefined
-      ? undefined
-      : sizeInSrc.src(boxWidth);
+  const frameSrc =
+    tapped && play
+      ? play.src
+      : !sizeInSrc
+        ? src
+        : boxWidth === undefined
+          ? undefined
+          : sizeInSrc.src(boxWidth);
+  const frameTitle = titleOr(iframeTitle, title);
+
+  useEffect(() => {
+    if (tapped) iframe.current?.focus();
+  }, [tapped]);
 
   return (
     <div {...rest} style={wrapper}>
@@ -222,7 +240,7 @@ function Frame({
             key={sizeInSrc ? frameSrc : undefined}
             ref={iframe}
             src={clientSrc ? clientSrc(frameSrc) : frameSrc}
-            title={titleOr(iframeTitle, title)}
+            title={frameTitle}
             allow={allow}
             allowFullScreen={allowFullscreen}
             referrerPolicy={referrerPolicy}
@@ -241,7 +259,26 @@ function Frame({
             }}
           />
         )}
-        {!loaded && <div style={FILL}>{placeholder ?? <Skeleton />}</div>}
+        {!loaded && (
+          <div style={FILL}>
+            {facade && play ? (
+              <Facade
+                title={frameTitle}
+                label={label}
+                poster={poster ?? play.poster}
+                onPlay={
+                  waiting
+                    ? () => {
+                        setTapped(true);
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              (placeholder ?? <Skeleton />)
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

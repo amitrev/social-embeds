@@ -41,9 +41,12 @@ export function twitchPlan(
   if (muted !== undefined) params.push(['muted', String(muted)]);
   if (time !== undefined) params.push(['time', time]);
   const [base, content] = player(embed.url, embed.id);
+  const src = (play?: [string, string][]) =>
+    `${base}${query([content], optionsWithout(embed.options, RESERVED), params, play)}`;
   return {
     kind: 'iframe',
-    src: `${base}${query([content], optionsWithout(embed.options, RESERVED), params)}`,
+    src: src(),
+    play: { src: src([['autoplay', 'true']]) },
     title: 'Twitch player',
     label: 'Twitch',
     allow: '',

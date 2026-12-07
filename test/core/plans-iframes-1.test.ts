@@ -49,6 +49,9 @@ describe('tiktokPlan', () => {
     expect(tiktokPlan(embed, {})).toEqual({
       kind: 'iframe',
       src: 'https://www.tiktok.com/player/v1/7704834703446117662',
+      play: {
+        src: 'https://www.tiktok.com/player/v1/7704834703446117662?autoplay=1',
+      },
       title: 'TikTok video player',
       label: 'TikTok',
       allow: TIKTOK_ALLOW,
@@ -62,6 +65,9 @@ describe('tiktokPlan', () => {
     expect(tiktokPlan(fromCode(tiktokPlayer, 'tiktok'), {})).toEqual({
       kind: 'iframe',
       src: 'https://www.tiktok.com/player/v1/7704834703446117662?embed_from=oembed&music_info=1&description=1&autoplay=1&muted=1',
+      play: {
+        src: 'https://www.tiktok.com/player/v1/7704834703446117662?embed_from=oembed&music_info=1&description=1&autoplay=1&muted=1',
+      },
       title: 'TikTok video player',
       label: 'TikTok',
       allow: TIKTOK_ALLOW,
@@ -91,6 +97,10 @@ describe('youtubePlan', () => {
     expect(youtubePlan(fromUrl(url, 'youtube'), {})).toEqual({
       kind: 'iframe',
       src: 'https://www.youtube.com/embed/jNQXAC9IVRw',
+      play: {
+        src: 'https://www.youtube.com/embed/jNQXAC9IVRw?autoplay=1',
+        poster: 'https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg',
+      },
       title: 'YouTube video player',
       label: 'YouTube',
       allow: YOUTUBE_ALLOW,
@@ -144,6 +154,9 @@ describe('youtubePlan', () => {
     expect(youtubePlan(fromUrl(liveUrl, 'youtube'), {})).toEqual({
       kind: 'iframe',
       src: `https://www.youtube.com/embed/live_stream?channel=${channel}`,
+      play: {
+        src: `https://www.youtube.com/embed/live_stream?channel=${channel}&autoplay=1`,
+      },
       title: 'YouTube video player',
       label: 'YouTube',
       allow: YOUTUBE_ALLOW,

@@ -36,6 +36,10 @@ export default function Home() {
           platform.
         </li>
         <li>
+          <Link href="/facade">Click to load</Link>: every player behind a play
+          button with <code>facade</code>.
+        </li>
+        <li>
           <Link href="/element">Web component</Link>: every post URL and two
           embed codes as <code>&lt;social-embed&gt;</code>, with its{' '}
           <code>load</code> and <code>error</code> events.
