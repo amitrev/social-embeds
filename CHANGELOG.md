@@ -1,5 +1,13 @@
 # social-embeds
 
+## 1.1.0
+
+### Minor Changes
+
+- f96014d: `facade` puts a play button in place of a player, which loads and plays only when it is tapped: `<SocialEmbed html={code} facade />`, or `<social-embed facade>`. It works for YouTube, TikTok, Facebook video iframes, Vimeo, Twitch, Kick and Streamable; other embeds ignore it. Nothing of the platform loads before the tap, and the button has the player's size, so the page does not move. YouTube shows the video's poster; for the other players, pass `poster` with an image URL, or the button shows the platform's name.
+- b118a99: `hasFixedBox(embed)` from `social-embeds/parser` says whether an embed renders in a box whose size is known before it loads. Such an embed loads lazily without moving the page, so a host that turned `lazy` off to avoid layout shift can turn it back on for those: `<SocialEmbed html={code} lazy={!embed || hasFixedBox(embed)} />`. It is `true` for players such as TikTok, YouTube and a Facebook video iframe, and `false` for posts that size themselves once loaded, such as X, Instagram and Facebook posts.
+- cc3a73c: Posts that size themselves can load lazily without moving the page. Embed code's fallback content now sits in a box with the platform's skeleton height (Instagram 680 px, X 250, Facebook post 300, …) until the post renders, so the post grows only past that height. `placeholderHeight` sets that height, and `rootMargin` sets how near the viewport a lazy embed starts loading, so a post can finish below the viewport: `<SocialEmbed html={code} rootMargin="1000px 0px" />`. The element takes `placeholder-height` and `root-margin`.
+
 ## 1.0.0
 
 ### Major Changes
