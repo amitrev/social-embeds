@@ -29,6 +29,14 @@ export type FrameProps = SharedProps & {
   height?: number;
   /** The embed is at most this tall, in pixels: it narrows to keep its aspect ratio. */
   maxHeight?: number;
+  /**
+   * A play button stands in for the player, which loads and plays only when it is tapped. For
+   * YouTube, TikTok, Facebook video iframes, Vimeo, Twitch, Kick and Streamable; the other
+   * embeds ignore it. Default `false`.
+   */
+  facade?: boolean;
+  /** The facade's image. Default: YouTube's poster of the video; none for other platforms. */
+  poster?: string;
 };
 
 export { lookupMessage, resolveEmbed } from '../core/resolve';

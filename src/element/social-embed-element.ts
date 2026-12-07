@@ -5,7 +5,7 @@ import { resolveEmbed, sourceError } from '../core/resolve';
 import { matchUrl, parseEmbed, parseIframe } from '../parser';
 import { parserFor } from '../parser/platforms';
 import type { Mounted, MountOptions } from './dom';
-import { type Input, isEager, readInput, type Source } from './input';
+import { type Input, isOn, readInput, type Source } from './input';
 import { mountIframe } from './mount-iframe';
 import { mountScript } from './mount-script';
 
@@ -72,6 +72,8 @@ const UPGRADED = [
   'maxHeight',
   'eager',
   'iframeTitle',
+  'facade',
+  'poster',
 ] as const;
 
 export class SocialEmbedElement extends Base {
@@ -84,6 +86,8 @@ export class SocialEmbedElement extends Base {
     'max-height',
     'eager',
     'iframe-title',
+    'facade',
+    'poster',
   ];
 
   #html: string | null = null;
@@ -166,15 +170,27 @@ export class SocialEmbedElement extends Base {
   }
 
   get eager(): boolean {
-    return isEager(this);
+    return isOn(this, 'eager');
   }
 
   set eager(value: boolean | string | null | undefined) {
-    // As for a boolean attribute: React 19 sets `''` for `eager=""`.
-    this.#reflect(
-      'eager',
-      value === '' || (value && value !== 'false') ? '' : null,
-    );
+    this.#flag('eager', value);
+  }
+
+  get facade(): boolean {
+    return isOn(this, 'facade');
+  }
+
+  set facade(value: boolean | string | null | undefined) {
+    this.#flag('facade', value);
+  }
+
+  get poster(): string | null {
+    return this.getAttribute('poster');
+  }
+
+  set poster(value: string | null) {
+    this.#reflect('poster', value);
   }
 
   connectedCallback(): void {
@@ -231,6 +247,14 @@ export class SocialEmbedElement extends Base {
         });
   }
 
+  // As for a boolean attribute: React 19 sets `''` for `eager=""`.
+  #flag(name: string, value: boolean | string | null | undefined): void {
+    this.#reflect(
+      name,
+      value === '' || (value && value !== 'false') ? '' : null,
+    );
+  }
+
   #reflect(name: string, value: string | null | undefined): void {
     if (value === null || value === undefined) this.removeAttribute(name);
     else this.setAttribute(name, value);
@@ -250,7 +274,8 @@ export class SocialEmbedElement extends Base {
       ? undefined
       : (attached && this.#code) || childCode(this);
     input.source ??= this.#code === undefined ? null : { html: this.#code };
-    const key = JSON.stringify(input.source);
+    // A new facade or poster starts over, as a new source does.
+    const key = JSON.stringify([input.source, input.facade, input.poster]);
     if (key === this.#key && attached) {
       this.#mounted?.update(input.layout, input.eager, input.iframeTitle);
       return;
@@ -268,7 +293,7 @@ export class SocialEmbedElement extends Base {
   }
 
   #render(input: Input): void {
-    const { source, layout, eager, iframeTitle } = input;
+    const { source, layout, eager, iframeTitle, facade, poster } = input;
     if (!source) return;
     const token = this.#token;
     const dispatch = (event: Event) => {
@@ -291,6 +316,8 @@ export class SocialEmbedElement extends Base {
       ...layout,
       eager,
       iframeTitle,
+      facade,
+      poster,
       placeholder: this.#code === undefined ? placeholder(this) : [],
       onLoad: () => {
         dispatch(new Event('load'));

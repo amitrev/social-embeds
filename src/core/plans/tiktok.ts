@@ -47,9 +47,12 @@ export function tiktokPlan(
   options: TikTokOptions,
 ): Plan | PlanError {
   const params = playerParams(options, PARAMS);
+  const src = (play?: [string, number][]) =>
+    `https://www.tiktok.com/player/v1/${embed.id}${query(Object.entries(embed.options), params, play)}`;
   return {
     kind: 'iframe',
-    src: `https://www.tiktok.com/player/v1/${embed.id}${query(Object.entries(embed.options), params)}`,
+    src: src(),
+    play: { src: src([['autoplay', 1]]) },
     title: 'TikTok video player',
     label: 'TikTok',
     allow: ALLOW,

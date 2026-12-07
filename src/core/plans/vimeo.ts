@@ -60,13 +60,17 @@ export function vimeoPlan(
   const hash = new URL(embed.url).pathname.split('/')[2];
   const params = playerParams(rest, PARAMS);
   const start = t ?? parsedStart;
-  return {
-    kind: 'iframe',
-    src: `https://player.vimeo.com/video/${embed.id}${query(
+  const src = (play?: [string, number][]) =>
+    `https://player.vimeo.com/video/${embed.id}${query(
       hash ? [['h', hash]] : undefined,
       optionsWithout(parsed, ['h']),
       params,
-    )}${start === undefined ? '' : `#t=${encodeURIComponent(String(start))}`}`,
+      play,
+    )}${start === undefined ? '' : `#t=${encodeURIComponent(String(start))}`}`;
+  return {
+    kind: 'iframe',
+    src: src(),
+    play: { src: src([['autoplay', 1]]) },
     title: 'Vimeo video player',
     label: 'Vimeo',
     allow: ALLOW,

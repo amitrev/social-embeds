@@ -7,6 +7,8 @@ export type Input = {
   layout: FrameLayout;
   eager: boolean;
   iframeTitle: string | undefined;
+  facade: boolean;
+  poster: string | undefined;
 };
 
 function number(value: string | null): number | undefined {
@@ -27,8 +29,8 @@ function template(element: Element): HTMLTemplateElement | undefined {
 }
 
 /** A boolean attribute, except that `"false"`, as Vue and Svelte write it before define, is off. */
-export function isEager(element: Element): boolean {
-  const value = element.getAttribute('eager');
+export function isOn(element: Element, name: 'eager' | 'facade'): boolean {
+  const value = element.getAttribute(name);
   return value !== null && value !== 'false';
 }
 
@@ -47,7 +49,9 @@ export function readInput(element: Element, html: string | null): Input {
       height: pixels(element.getAttribute('height')),
       maxHeight: pixels(element.getAttribute('max-height')),
     },
-    eager: isEager(element),
+    eager: isOn(element, 'eager'),
     iframeTitle: element.getAttribute('iframe-title') ?? undefined,
+    facade: isOn(element, 'facade'),
+    poster: element.getAttribute('poster') ?? undefined,
   };
 }

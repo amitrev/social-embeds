@@ -19,12 +19,16 @@ export function kickPlan(
   if (options.autoplay !== undefined)
     fromOptions.push(['autoplay', options.autoplay]);
   if (options.muted !== undefined) fromOptions.push(['muted', options.muted]);
-  return {
-    kind: 'iframe',
-    src: `https://player.kick.com/${embed.id}${query(
+  const src = (play?: [string, boolean][]) =>
+    `https://player.kick.com/${embed.id}${query(
       Object.entries(embed.options).filter(([key]) => KEPT.has(key)),
       fromOptions,
-    )}`,
+      play,
+    )}`;
+  return {
+    kind: 'iframe',
+    src: src(),
+    play: { src: src([['autoplay', true]]) },
     title: 'Kick player',
     label: 'Kick',
     allow: 'autoplay; fullscreen',

@@ -3,6 +3,9 @@ import type { FrameLayout } from '../core/layout';
 export type MountOptions = FrameLayout & {
   eager: boolean;
   iframeTitle?: string;
+  /** Iframe players only: see `FrameProps.facade`. */
+  facade?: boolean;
+  poster?: string;
   placeholder: readonly Node[];
   onLoad: () => void;
   onError: (error: Error) => void;
@@ -35,7 +38,7 @@ export function restyle(
 
 /** Writes a style record; numbers get `px` for length properties. */
 export function applyStyle(
-  element: HTMLElement,
+  element: ElementCSSInlineStyle,
   style: Record<string, string | number | undefined>,
 ): void {
   for (const [name, value] of Object.entries(style)) {

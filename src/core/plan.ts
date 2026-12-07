@@ -47,6 +47,8 @@ export type IframePlan = {
   borderRadius?: number;
   /** The platform's default; a host `maxWidth` replaces it. */
   maxWidth?: number;
+  /** A player the click-to-load facade can stand in for (docs/decisions.md D126). */
+  play?: Play;
   /** Verified fallback content shown as the placeholder: a quote's content, in a `<blockquote>`. */
   fallbackHtml?: string;
   /** `fallbackHtml` is a linked image that fills the box instead (Flickr). */
@@ -56,6 +58,13 @@ export type IframePlan = {
    * box's width and the height from the ratio, rebuilt when that width changes (docs/decisions.md D100).
    */
   sizeInSrc?: SizeInSrc;
+};
+
+export type Play = {
+  /** `src` with playback on, loaded when the facade is tapped. */
+  src: string;
+  /** The video's poster image, where the platform serves one at a URL built from its id. */
+  poster?: string;
 };
 
 export type SizeInSrc = {

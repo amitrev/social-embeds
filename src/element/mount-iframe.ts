@@ -9,6 +9,7 @@ import {
   restyle,
   skeleton,
 } from './dom';
+import { facade } from './facade';
 import { whenNear } from './near';
 
 function fill(element: HTMLElement): HTMLElement {
@@ -23,8 +24,11 @@ export function mountIframe(
   plan: IframePlan,
   options: MountOptions,
 ): Mounted {
-  const { eager, placeholder, onLoad, onError } = options;
+  const { eager, placeholder, onLoad, onError, poster } = options;
   const { messageHeight } = plan;
+  const play = options.facade ? plan.play : undefined;
+  // Waiting for a tap on the facade (docs/decisions.md D126).
+  let waiting = play !== undefined;
   let title = titleOr(options.iframeTitle, plan.title);
   const wrapper = document.createElement('div');
   let height: number | undefined;
@@ -34,8 +38,13 @@ export function mountIframe(
   style(options);
   const frame = fill(document.createElement('div'));
   const layer = fill(document.createElement('div'));
-  const content: readonly Node[] =
-    placeholder.length > 0
+  const content: readonly Node[] = play
+    ? [
+        facade(title, plan.label, poster ?? play.poster, () => {
+          tap();
+        }),
+      ]
+    : placeholder.length > 0
       ? placeholder
       : [
           plan.fallbackHtml === undefined
@@ -115,7 +124,7 @@ export function mountIframe(
       );
     const { sizeInSrc } = plan;
     if (!sizeInSrc) {
-      create(plan.src);
+      create(play ? play.src : plan.src);
       return;
     }
     cancels.push(
@@ -125,22 +134,32 @@ export function mountIframe(
     );
   };
 
-  if (eager) start();
-  cancels.push(
-    whenNear(frame, false, () => {
-      start();
-      if (!messageHeight) {
-        startTimer();
-        return;
-      }
-      // Chrome paints a cross-origin frame only on screen, and these post once painted (D120).
-      if (!reported)
-        stopWatching = messageHeight.onScreen(frame, (onScreen) => {
-          if (onScreen) startTimer();
-          else clearTimeout(timer);
-        });
-    }),
-  );
+  const tap = () => {
+    if (!play || !waiting) return;
+    waiting = false;
+    layer.replaceChildren(facade(title, plan.label, poster ?? play.poster));
+    start();
+    startTimer();
+    iframe?.focus();
+  };
+
+  if (eager && !waiting) start();
+  if (!waiting)
+    cancels.push(
+      whenNear(frame, false, () => {
+        start();
+        if (!messageHeight) {
+          startTimer();
+          return;
+        }
+        // Chrome paints a cross-origin frame only on screen, and these post once painted (D120).
+        if (!reported)
+          stopWatching = messageHeight.onScreen(frame, (onScreen) => {
+            if (onScreen) startTimer();
+            else clearTimeout(timer);
+          });
+      }),
+    );
 
   const cleanup = () => {
     for (const cancel of cancels) cancel();
@@ -155,7 +174,9 @@ export function mountIframe(
       style(layout);
       title = titleOr(iframeTitle, plan.title);
       if (iframe) iframe.title = title;
-      if (eager) start();
+      if (waiting)
+        layer.querySelector('button')?.setAttribute('aria-label', title);
+      else if (eager) start();
     },
   };
 }

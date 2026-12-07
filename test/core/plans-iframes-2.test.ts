@@ -174,6 +174,7 @@ describe('vimeoPlan', () => {
     ).toEqual({
       kind: 'iframe',
       src: 'https://player.vimeo.com/video/76979871',
+      play: { src: 'https://player.vimeo.com/video/76979871?autoplay=1' },
       title: 'Vimeo video player',
       label: 'Vimeo',
       allow: VIMEO_ALLOW,
@@ -187,6 +188,9 @@ describe('vimeoPlan', () => {
     expect(vimeoPlan(fromCode(vimeoResponsive, 'vimeo'), {})).toEqual({
       kind: 'iframe',
       src: 'https://player.vimeo.com/video/76979871?badge=0&autopause=0',
+      play: {
+        src: 'https://player.vimeo.com/video/76979871?badge=0&autopause=0&autoplay=1',
+      },
       title: 'Vimeo video player',
       label: 'Vimeo',
       allow: VIMEO_ALLOW,
@@ -204,6 +208,9 @@ describe('vimeoPlan', () => {
     expect(vimeoPlan(embed, {})).toEqual({
       kind: 'iframe',
       src: 'https://player.vimeo.com/video/76979871?h=abcdef1234#t=1m2s',
+      play: {
+        src: 'https://player.vimeo.com/video/76979871?h=abcdef1234&autoplay=1#t=1m2s',
+      },
       title: 'Vimeo video player',
       label: 'Vimeo',
       allow: VIMEO_ALLOW,
@@ -221,6 +228,9 @@ describe('vimeoPlan', () => {
     expect(vimeoPlan(embed, { t: 30, autoplay: true, muted: false })).toEqual({
       kind: 'iframe',
       src: 'https://player.vimeo.com/video/76979871?h=abcdef1234&autoplay=1&muted=0#t=30',
+      play: {
+        src: 'https://player.vimeo.com/video/76979871?h=abcdef1234&autoplay=1&muted=0#t=30',
+      },
       title: 'Vimeo video player',
       label: 'Vimeo',
       allow: VIMEO_ALLOW,
@@ -238,6 +248,7 @@ describe('twitchPlan', () => {
     ).toEqual({
       kind: 'iframe',
       src: 'https://player.twitch.tv/?channel=twitch',
+      play: { src: 'https://player.twitch.tv/?channel=twitch&autoplay=true' },
       title: 'Twitch player',
       label: 'Twitch',
       allow: '',
@@ -255,6 +266,9 @@ describe('twitchPlan', () => {
     expect(twitchPlan(embed, {})).toEqual({
       kind: 'iframe',
       src: 'https://clips.twitch.tv/embed?clip=LivelyFrigidApeLeeroyJenkins-D01Eij0_9y-oFwAu',
+      play: {
+        src: 'https://clips.twitch.tv/embed?clip=LivelyFrigidApeLeeroyJenkins-D01Eij0_9y-oFwAu&autoplay=true',
+      },
       title: 'Twitch player',
       label: 'Twitch',
       allow: '',
@@ -268,6 +282,9 @@ describe('twitchPlan', () => {
     expect(twitchPlan(fromCode(twitchChannel, 'twitch'), {})).toEqual({
       kind: 'iframe',
       src: 'https://player.twitch.tv/?channel=twitch&muted=true',
+      play: {
+        src: 'https://player.twitch.tv/?channel=twitch&muted=true&autoplay=true',
+      },
       title: 'Twitch player',
       label: 'Twitch',
       allow: '',
@@ -278,6 +295,9 @@ describe('twitchPlan', () => {
     expect(twitchPlan(fromCode(twitchVideo, 'twitch'), {})).toEqual({
       kind: 'iframe',
       src: 'https://player.twitch.tv/?video=v1816688726&autoplay=false',
+      play: {
+        src: 'https://player.twitch.tv/?video=v1816688726&autoplay=true',
+      },
       title: 'Twitch player',
       label: 'Twitch',
       allow: '',
@@ -294,6 +314,9 @@ describe('twitchPlan', () => {
     ).toEqual({
       kind: 'iframe',
       src: 'https://player.twitch.tv/?channel=twitch&autoplay=false&muted=true&time=1h2m3s',
+      play: {
+        src: 'https://player.twitch.tv/?channel=twitch&autoplay=true&muted=true&time=1h2m3s',
+      },
       title: 'Twitch player',
       label: 'Twitch',
       allow: '',
@@ -609,6 +632,7 @@ describe('kickPlan', () => {
     expect(kickPlan(fromUrl('https://kick.com/kick', 'kick'), {})).toEqual({
       kind: 'iframe',
       src: 'https://player.kick.com/kick',
+      play: { src: 'https://player.kick.com/kick?autoplay=true' },
       title: 'Kick player',
       label: 'Kick',
       allow: 'autoplay; fullscreen',
@@ -622,6 +646,7 @@ describe('kickPlan', () => {
     expect(kickPlan(fromCode(kickChannel, 'kick'), {})).toEqual({
       kind: 'iframe',
       src: 'https://player.kick.com/kick',
+      play: { src: 'https://player.kick.com/kick?autoplay=true' },
       title: 'Kick player',
       label: 'Kick',
       allow: 'autoplay; fullscreen',
@@ -708,6 +733,7 @@ describe('streamablePlan', () => {
     ).toEqual({
       kind: 'iframe',
       src: 'https://streamable.com/e/abc123',
+      play: { src: 'https://streamable.com/e/abc123?autoplay=1' },
       title: 'Streamable video',
       label: 'Streamable',
       allow: 'autoplay; fullscreen',
