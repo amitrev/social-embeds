@@ -276,7 +276,7 @@ Boolean player parameters are written as `1`/`0`; Streamable's as the player wri
 
 ### Parser
 
-`social-embeds/parser` exports `parseEmbed(html)`, `matchUrl(url)` and `parseIframe(html)`. They are pure functions with no React and no DOM, so they run the same in a Server Component, in Node (for example when your CMS saves a post) and in the browser. `parseEmbed` and `matchUrl` return a plain, serialisable `ParsedEmbed`, and `parseIframe` a plain, serialisable `ParsedIframe`, or `null` for input they do not recognise. They never throw.
+`social-embeds/parser` exports `parseEmbed(html)`, `matchUrl(url)`, `parseIframe(html)` and `hasFixedBox(embed)`. They are pure functions with no React and no DOM, so they run the same in a Server Component, in Node (for example when your CMS saves a post) and in the browser. `parseEmbed` and `matchUrl` return a plain, serialisable `ParsedEmbed`, and `parseIframe` a plain, serialisable `ParsedIframe`, or `null` for input they do not recognise. They never throw.
 
 ```ts
 import { matchUrl, parseEmbed, type ParsedEmbed } from 'social-embeds/parser';
@@ -330,6 +330,18 @@ import { YouTubeEmbed } from 'social-embeds';
 `parseIframe(html)` reads a [generic iframe](#generic-iframe-embeds): it returns a checked `ParsedIframe` (`src`, `title`, `allow`, `allowFullscreen`, `referrerPolicy`, `sandbox`, `scrolling`, `size` and `ratio`), or `null` when the code is not one. It also returns `null` for an iframe that a named platform owns, so run `parseEmbed` first, as `<SocialEmbed>` does. Pass the result to `GenericIframeEmbed` as `embed`.
 
 A component checks an `embed` before using it: its `url` must be the exact URL `matchUrl` returns for it, with the same platform and id, and `fallbackHtml` must be exactly what the parser would produce. Otherwise it calls `onError`, or drops the fallback content.
+
+`hasFixedBox(embed)` says whether a `ParsedEmbed` renders in a box whose size is known before it loads. It is `true` for players sized by their aspect ratio or a fixed height, such as TikTok, YouTube, Vimeo, Spotify and a Facebook video iframe without its post text, and `false` for posts that size themselves once loaded: X, Instagram, Threads, Facebook posts, Pinterest, Telegram, Reddit, Bluesky, Tumblr, Truth Social, Imgur and Strava. A fixed box loads lazily without moving the page. A post that sizes itself grows when it renders, and if that happens on screen, the content below it moves. A host that loads such posts at once, to finish them before the reader gets there, can still load the players lazily:
+
+```tsx
+import { SocialEmbed } from 'social-embeds';
+import { hasFixedBox, parseEmbed } from 'social-embeds/parser';
+
+const embed = parseEmbed(code);
+<SocialEmbed html={code} lazy={!embed || hasFixedBox(embed)} />;
+```
+
+It describes `<SocialEmbed>` and platform components without option props; Facebook's `showText` can move a video from the SDK to an iframe. A [generic iframe](#generic-iframe-embeds) always has a fixed box.
 
 ## Shared props
 
@@ -826,6 +838,7 @@ These can change in a minor or patch release:
 - **Defaults:** iframe titles, maximum widths, starting heights, placeholders and timeouts.
 - **What is recognised:** platforms, embed code variants and URL shapes are added as platforms change their code. Input that renders keeps rendering, unless the platform stops serving it.
 - **Platform scripts:** the version of a script the package loads, such as Facebook's SDK, follows the platform.
+- **Fixed boxes:** what `hasFixedBox` returns for a platform follows how the package renders it.
 
 The package supports React 19, and Node.js 22 or later for server rendering and for `social-embeds/parser`.
 
