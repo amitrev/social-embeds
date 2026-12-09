@@ -59,6 +59,19 @@ Open http://localhost:3000. There is one page per platform (embed code, post URL
 
 Keep the browser window visible while you check embeds. Browsers stop painting hidden tabs, and then X never sizes its posts and lazy embeds never start.
 
+### Layout shift while scrolling
+
+`pnpm measure:scroll` scrolls a playground page in Chrome as a phone (412×900, DPR 1.75) and prints the CLS of the scroll: the largest session window of layout shifts without recent input. It needs Chrome installed and the playground running; it loads the real platforms, so it is not part of CI. It fails when CLS reaches 0.1. Facebook stops serving its video plugin to an automated browser after a few dozen runs: the videos then collapse to 24 px, and the numbers are no longer comparable.
+
+```sh
+pnpm measure:scroll                                    # /facebook-scroll, 300 px every second
+pnpm measure:scroll --speed 1700 --step 350            # a fast flick
+pnpm measure:scroll --cpu 4 --slow-4g --runs 3         # a slow phone
+pnpm measure:scroll http://localhost:3000/facebook-scroll/eager --verbose
+```
+
+`/facebook-scroll` renders 24 Facebook embeds and 4 YouTube players as a news site does: `facade` on, and `rootMargin: '1000px 0px'` for embeds without a fixed box. `/facebook-scroll/eager` renders them with `lazy={false}`. `--verbose` lists each shift with the nodes that moved, and each embed's height changes with its distance from the viewport's top.
+
 ## Adding a platform
 
 1. **Find out what the platform really does.** Get real embed code for public posts from the platform's Embed dialog or oEmbed endpoint, and read its script where the docs are silent. Write what you find, with evidence, in `docs/decisions.md`.

@@ -8,6 +8,7 @@ import {
   YouTubeEmbed,
 } from '../../src';
 import { parseEmbed, type ParsedEmbed } from '../../src/parser';
+import facebookReel from '../fixtures/facebook/video-iframe-reel.html?raw';
 import instagramCode from '../fixtures/instagram/post-captioned.html?raw';
 import xBasic from '../fixtures/x/oembed-basic.html?raw';
 import type { LoadPlatformScript } from '../loader/helpers';
@@ -28,7 +29,7 @@ function parsed(html: string): ParsedEmbed {
   return embed;
 }
 
-/** The script embed's box inside its wrapper: the platform markup, then the skeleton. */
+/** The script embed's box inside its wrapper: the platform markup, then the skeleton behind it. */
 function layer(container: HTMLElement): HTMLElement {
   return container.firstElementChild?.firstElementChild as HTMLElement;
 }
@@ -85,14 +86,40 @@ describe('placeholderHeight', () => {
     expect(layer(container).style.minHeight).toBe('900px');
   });
 
-  it("sets the skeleton's height without fallback content", () => {
+  it('holds the height without fallback content, with the skeleton behind the markup', () => {
     const { container } = render(
       <XEmbed url="https://x.com/jack/status/20" placeholderHeight={400} />,
     );
+    expect(layer(container).style.minHeight).toBe('400px');
+    expect(layer(container).style.position).toBe('relative');
+    expect(layer(container).style.isolation).toBe('isolate');
+    const skeleton = layer(container).lastElementChild as HTMLElement;
+    expect(skeleton.getAttribute('aria-hidden')).toBe('true');
+    expect(skeleton.style.position).toBe('absolute');
+    expect(skeleton.style.zIndex).toBe('-1');
+  });
+
+  it('lets the box take the post height once the post renders', async () => {
+    const fire = fakeTwttr();
+    const { container } = render(<XEmbed url="https://x.com/jack/status/20" />);
+    lastObserver().enter();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const widget = document.createElement('div');
+    layer(container).firstElementChild?.append(widget);
+    fire(widget);
+    expect(layer(container).getAttribute('style')).toBe('width: 100%;');
+    expect(layer(container).children).toHaveLength(1);
+  });
+
+  it("holds a Facebook video's player ratio from embed code, unless the host sets a height", () => {
+    const { container, rerender } = render(<SocialEmbed html={facebookReel} />);
+    expect(layer(container).style.aspectRatio).toBe('267 / 476');
     expect(layer(container).style.minHeight).toBe('');
-    expect(
-      (layer(container).lastElementChild as HTMLElement).style.minHeight,
-    ).toBe('400px');
+    rerender(<SocialEmbed html={facebookReel} placeholderHeight={900} />);
+    expect(layer(container).style.aspectRatio).toBe('');
+    expect(layer(container).style.minHeight).toBe('900px');
   });
 
   it("replaces a frame's starting height until the frame reports one", () => {

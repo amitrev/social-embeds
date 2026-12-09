@@ -2,19 +2,18 @@ import { FinalError, hasDrawnFrame } from '../core/drivers';
 import { titleFrames, titleOr } from '../core/frame-title';
 import type { FrameLayout } from '../core/layout';
 import type { ScriptPlan } from '../core/plan';
+import {
+  holdingStyle,
+  reserveOf,
+  SKELETON_BEHIND_STYLE,
+} from '../core/reserve';
 import { type ScreenTimer, screenTimer } from '../core/screen-timer';
 import {
   RENDER_ATTEMPTS,
   RENDER_TIMEOUT_MS,
   RETRY_DELAY_MS,
 } from '../core/timing';
-import {
-  applyStyle,
-  type Mounted,
-  type MountOptions,
-  restyle,
-  skeleton,
-} from './dom';
+import { applyStyle, type Mounted, type MountOptions, restyle } from './dom';
 import { whenNear } from './near';
 
 function toError(error: unknown): Error {
@@ -32,21 +31,34 @@ export function mountScript(
   const wrapper = document.createElement('div');
   // docs/decisions.md D90
   const box = document.createElement('div');
-  let reserve = options.placeholderHeight ?? plan.minHeight;
+  let reserve = reserveOf(options.placeholderHeight, plan);
   let done = false;
-  const own = placeholder.length > 0 ? undefined : skeleton(reserve);
+  let own: HTMLElement | undefined;
+  if (!plan.hasFallback && placeholder.length === 0) {
+    own = document.createElement('div');
+    own.setAttribute('aria-hidden', 'true');
+    applyStyle(own, SKELETON_BEHIND_STYLE);
+  }
+  // Fallback content stands in for the skeleton, and keeps its height (docs/decisions.md D127).
+  const styleBox = () => {
+    restyle(box, {
+      width: '100%',
+      ...(done
+        ? {}
+        : plan.hasFallback
+          ? reserve
+          : own
+            ? holdingStyle(reserve)
+            : {}),
+    });
+  };
   const style = (layout: FrameLayout) => {
     restyle(wrapper, {
       width: layout.width ?? '100%',
       maxWidth: layout.maxWidth ?? plan.maxWidth,
     });
-    reserve = layout.placeholderHeight ?? plan.minHeight;
-    if (own) applyStyle(own, { minHeight: reserve });
-    // Fallback content stands in for the skeleton, and keeps its height (docs/decisions.md D127).
-    restyle(box, {
-      width: '100%',
-      minHeight: plan.hasFallback && !done ? reserve : undefined,
-    });
+    reserve = reserveOf(layout.placeholderHeight, plan);
+    styleBox();
   };
   style(options);
   const container = document.createElement('div');
@@ -84,7 +96,7 @@ export function mountScript(
     screen?.stop();
     stop();
     show([]);
-    box.style.removeProperty('min-height');
+    styleBox();
     onLoad();
   };
   const fail = (error: Error) => {
@@ -92,7 +104,7 @@ export function mountScript(
       done = true;
       screen?.stop();
       show([]);
-      box.style.removeProperty('min-height');
+      styleBox();
     } else cleanup();
     onError(error);
   };

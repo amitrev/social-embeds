@@ -115,6 +115,12 @@ export function facebookPlan(
     markup,
     driver: facebookDriver(sdkLocale),
     minHeight: MIN_HEIGHT[embed.kind],
+    ratio:
+      embed.kind === 'video' &&
+      size?.width !== undefined &&
+      size.height !== undefined
+        ? { width: size.width, height: size.height }
+        : undefined,
     label: 'Facebook',
     title: embed.kind === 'video' ? 'Facebook video' : 'Facebook post',
     hasFallback: hasFallback(embed.fallbackHtml),
