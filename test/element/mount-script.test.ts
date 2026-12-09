@@ -72,9 +72,10 @@ describe('mountScript', () => {
     expect(wrapper.children).toHaveLength(1);
     const box = wrapper.firstElementChild as HTMLElement;
     expect(box.style.width).toBe('100%');
+    expect(box.style.minHeight).toBe('240px');
     expect(box.children[0]?.querySelector('#m')).not.toBeNull();
     expect(box.children[1]).toBe(skeletonOf());
-    expect((skeletonOf() as HTMLElement).style.minHeight).toBe('240px');
+    expect((skeletonOf() as HTMLElement).style.position).toBe('absolute');
     expect(load).not.toHaveBeenCalled();
     lastObserver().enter();
     expect(load).toHaveBeenCalledTimes(1);
@@ -90,6 +91,11 @@ describe('mountScript', () => {
     lastObserver().enter();
     await flush();
     expect(skeletonOf()).toBeNull();
+    expect(
+      (host.firstElementChild?.firstElementChild as HTMLElement).getAttribute(
+        'style',
+      ),
+    ).toBe('width: 100%;');
     expect(onLoad).toHaveBeenCalledTimes(1);
     onScreenObserver().enter();
     await vi.advanceTimersByTimeAsync(RENDER_TIMEOUT_MS * 2);

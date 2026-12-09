@@ -2,6 +2,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SocialEmbed } from '../../src';
 import '../../src/element';
+import facebookReel from '../fixtures/facebook/video-iframe-reel.html?raw';
 import instagramCode from '../fixtures/instagram/post-captioned.html?raw';
 import xBasic from '../fixtures/x/oembed-basic.html?raw';
 import {
@@ -81,15 +82,19 @@ describe('<social-embed placeholder-height>', () => {
     expect(box.style.minHeight).toBe('700px');
   });
 
-  it("sets the skeleton's height without fallback content", () => {
+  it('holds the height without fallback content, with the skeleton behind the markup', () => {
     const element = create({
       url: 'https://x.com/jack/status/20',
       'placeholder-height': '400',
     });
-    expect(boxOf(element).style.minHeight).toBe('');
-    expect(
-      (boxOf(element).lastElementChild as HTMLElement).style.minHeight,
-    ).toBe('400px');
+    const box = boxOf(element);
+    expect(box.style.minHeight).toBe('400px');
+    expect(box.style.position).toBe('relative');
+    expect(box.style.isolation).toBe('isolate');
+    const skeleton = box.lastElementChild as HTMLElement;
+    expect(skeleton.getAttribute('aria-hidden')).toBe('true');
+    expect(skeleton.style.position).toBe('absolute');
+    expect(skeleton.style.zIndex).toBe('-1');
   });
 
   it("replaces a frame's starting height", () => {
@@ -128,6 +133,8 @@ describe('reserve parity', () => {
     ['X with fallback', { html: xBasic }, undefined],
     ['X URL, host height', { url: 'https://x.com/jack/status/20' }, 400],
     ['Telegram frame', { url: TELEGRAM }, 700],
+    ['a Facebook reel', { html: facebookReel }, undefined],
+    ['a Facebook reel, host height', { html: facebookReel }, 900],
   ] as const;
 
   it.each(cases)('matches React for %s', async (_, source, height) => {
@@ -142,9 +149,8 @@ describe('reserve parity', () => {
     const reactMargin = lastObserver().options?.rootMargin;
     const react = [
       wrapperOf(container).style.height,
-      boxOf(container).style.minHeight,
-      (boxOf(container).lastElementChild as HTMLElement | null)?.style
-        .minHeight,
+      boxOf(container).getAttribute('style'),
+      boxOf(container).lastElementChild?.getAttribute('style'),
     ];
 
     const element = create(
@@ -160,8 +166,8 @@ describe('reserve parity', () => {
     await flush();
     const own = [
       wrapperOf(element).style.height,
-      boxOf(element).style.minHeight,
-      (boxOf(element).lastElementChild as HTMLElement | null)?.style.minHeight,
+      boxOf(element).getAttribute('style'),
+      boxOf(element).lastElementChild?.getAttribute('style'),
     ];
     expect(own).toEqual(react);
     expect(lastObserver().options?.rootMargin).toBe(reactMargin);

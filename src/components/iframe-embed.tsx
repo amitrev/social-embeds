@@ -286,14 +286,13 @@ function Frame({
   );
 }
 
-export function Skeleton({ minHeight }: { minHeight?: number }) {
+export function Skeleton() {
   return (
     <div
       aria-hidden="true"
       style={{
         width: '100%',
         height: '100%',
-        minHeight,
         background: 'rgba(128, 128, 128, 0.12)', // visible on light and dark pages
       }}
     />

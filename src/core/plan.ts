@@ -80,6 +80,8 @@ export type ScriptPlan = {
   markup: string;
   driver: Driver;
   minHeight: number;
+  /** A video's player from embed code: held instead of `minHeight` until it renders. */
+  ratio?: { width: number; height: number };
   label: string;
   /** For the iframes the platform script adds without a title. */
   title: string;

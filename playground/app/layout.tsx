@@ -23,6 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Link href="/iframe">Generic iframes</Link>
           <Link href="/many">Many embeds</Link>
           <Link href="/eager">All at once</Link>
+          <Link href="/facebook-scroll">Scrolling past Facebook</Link>
         </nav>
         <main>{children}</main>
         <ScriptMonitor />

@@ -57,13 +57,12 @@ export function applyStyle(
 }
 
 /** The same element and inline styles as React's `<Skeleton>`. */
-export function skeleton(minHeight?: number): HTMLElement {
+export function skeleton(): HTMLElement {
   const element = document.createElement('div');
   element.setAttribute('aria-hidden', 'true');
   applyStyle(element, {
     width: '100%',
     height: '100%',
-    minHeight,
     background: 'rgba(128, 128, 128, 0.12)',
   });
   return element;

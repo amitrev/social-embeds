@@ -8,6 +8,11 @@ import {
 import { type Driver, FinalError, hasDrawnFrame } from '../core/drivers';
 import { titleFrames, titleOr } from '../core/frame-title';
 import type { ScriptPlan } from '../core/plan';
+import {
+  holdingStyle,
+  reserveOf,
+  SKELETON_BEHIND_STYLE,
+} from '../core/reserve';
 import { screenTimer } from '../core/screen-timer';
 import {
   RENDER_ATTEMPTS,
@@ -15,7 +20,6 @@ import {
   RETRY_DELAY_MS,
 } from '../core/timing';
 import { useNearViewport } from './hooks';
-import { Skeleton } from './iframe-embed';
 import type { FrameProps, SharedProps } from './shared';
 
 type ScriptEmbedProps = SharedProps & {
@@ -25,8 +29,9 @@ type ScriptEmbedProps = SharedProps & {
   markup: string;
   /** Fallback content stands in for the placeholder (docs/decisions.md D34). */
   hasFallback: boolean;
-  /** Height of the default skeleton, to limit layout shift. */
+  /** Height held until the post renders, to limit layout shift. */
   minHeight: number;
+  ratio?: ScriptPlan['ratio'];
   label: string;
 };
 
@@ -47,6 +52,7 @@ export function scriptOf(plan: ScriptPlan, props: FrameProps): ReactNode {
       markup={plan.markup}
       hasFallback={plan.hasFallback}
       minHeight={plan.minHeight}
+      ratio={plan.ratio}
       label={plan.label}
     />
   );
@@ -63,6 +69,7 @@ export function ScriptEmbed({
   markup,
   hasFallback,
   minHeight,
+  ratio,
   label,
   iframeTitle,
   width = '100%',
@@ -170,11 +177,16 @@ export function ScriptEmbed({
 
   if (failed === 'removed') return null;
   const wrapper: CSSProperties = { width, maxWidth, ...style };
-  const reserve = placeholderHeight ?? minHeight;
+  const reserve = reserveOf(placeholderHeight, { minHeight, ratio });
   const waiting = !rendered && !failed;
   // Fallback content stands in for the skeleton, and keeps its height (docs/decisions.md D127).
-  const layer: CSSProperties =
-    hasFallback && waiting ? { ...LAYER, minHeight: reserve } : LAYER;
+  const layer: CSSProperties = !waiting
+    ? LAYER
+    : hasFallback
+      ? { ...LAYER, ...reserve }
+      : placeholder === undefined
+        ? { ...LAYER, ...holdingStyle(reserve) }
+        : LAYER;
   // Script-based embeds size themselves: the wrapper only limits the width.
   return (
     <div {...rest} style={wrapper}>
@@ -188,7 +200,9 @@ export function ScriptEmbed({
         />
         {!hasFallback &&
           waiting &&
-          (placeholder ?? <Skeleton minHeight={reserve} />)}
+          (placeholder ?? (
+            <div aria-hidden="true" style={SKELETON_BEHIND_STYLE} />
+          ))}
       </div>
     </div>
   );

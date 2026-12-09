@@ -329,7 +329,16 @@ describe('facebookPlan', () => {
     expect(facebookPlan(fromCode(videoIframe, 'facebook'), {})).toMatchObject({
       kind: 'script',
       markup: `<div class="fb-video" data-href="${decodeURIComponent(reel)}" data-show-text="true"></div>`,
+      minHeight: 200,
+      ratio: { width: 267, height: 476 },
     });
+  });
+
+  it('has no ratio for a post or a video of unknown size', () => {
+    const post = facebookPlan(fromCode(postIframe, 'facebook'), {});
+    const sdkVideo = facebookPlan(fromCode(videoSdk, 'facebook'), {});
+    expect(post.kind === 'script' && post.ratio).toBeUndefined();
+    expect(sdkVideo.kind === 'script' && sdkVideo.ratio).toBeUndefined();
   });
 
   it('keeps video iframe code without the post text as the plain iframe', () => {
