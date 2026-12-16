@@ -43,8 +43,9 @@ export class FinalError extends Error {}
 
 /** After the final failure a frame with a height stays: the platform drew it (docs/decisions.md D124). */
 export function hasDrawnFrame(container: Element): boolean {
+  // clientHeight leaves out the border, which gives embed.js's 0 px frame a 2 px box.
   return [...container.querySelectorAll('iframe')].some(
-    (iframe) => iframe.getBoundingClientRect().height > 0,
+    (iframe) => iframe.clientHeight > 0,
   );
 }
 

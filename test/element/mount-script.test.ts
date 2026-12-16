@@ -347,7 +347,7 @@ describe('mountScript', () => {
     const render = vi.fn((container: HTMLElement) => {
       if (!container.querySelector('iframe')) {
         const frame = document.createElement('iframe');
-        frame.getBoundingClientRect = () => ({ height: 300 }) as DOMRect;
+        Object.defineProperty(frame, 'clientHeight', { value: 300 });
         container.append(frame);
       }
       return () => {};

@@ -208,7 +208,7 @@ describe('XEmbed', () => {
     twttr.widgets.load.mockImplementation((target: HTMLElement) => {
       if (target.querySelector('iframe')) return;
       const frame = document.createElement('iframe');
-      frame.getBoundingClientRect = () => ({ height: 300 }) as DOMRect;
+      Object.defineProperty(frame, 'clientHeight', { value: 300 });
       target.append(frame);
     });
     const onError = vi.fn();
