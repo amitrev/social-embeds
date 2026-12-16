@@ -958,7 +958,7 @@ describe('<social-embed>', () => {
       const load = vi.fn((target: HTMLElement) => {
         if (target.querySelector('iframe')) return;
         const frame = document.createElement('iframe');
-        frame.getBoundingClientRect = () => ({ height: 300 }) as DOMRect;
+        Object.defineProperty(frame, 'clientHeight', { value: 300 });
         target.append(frame);
       });
       page.twttr = {

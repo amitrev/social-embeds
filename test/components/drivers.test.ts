@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   facebookDriver,
+  hasDrawnFrame,
   instagramDriver,
   pinterestDriver,
   threadsDriver,
@@ -269,5 +270,24 @@ describe('pinterestDriver', () => {
     expect(() => pinterestDriver.render(container, vi.fn())).toThrow(
       'social-embeds: PinUtils.build is missing',
     );
+  });
+});
+
+describe('hasDrawnFrame', () => {
+  function frame(rectHeight: number, clientHeight: number) {
+    const iframe = document.createElement('iframe');
+    iframe.getBoundingClientRect = () => ({ height: rectHeight }) as DOMRect;
+    Object.defineProperty(iframe, 'clientHeight', { value: clientHeight });
+    container.append(iframe);
+  }
+
+  it('counts a frame with a content height', () => {
+    frame(300, 300);
+    expect(hasDrawnFrame(container)).toBe(true);
+  });
+
+  it('ignores a 0 px frame whose height is only its border, as embed.js leaves a broken post', () => {
+    frame(2, 0);
+    expect(hasDrawnFrame(container)).toBe(false);
   });
 });
